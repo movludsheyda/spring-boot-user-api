@@ -1,19 +1,25 @@
 package com.movlud.demo_project;
 
+
+                                   // METBEX - esl is burdadir - metodlari istifade edir
+                                   // Service SQL-i Reposiytory vasitesile cagirir (metbexe anbar lazimdir)
+
 import org.springframework.stereotype.Service;
 import java.util.List;
 
-@Service
+@Service // bunu yazanda spring menim yerime bir obyekt - bean yaradir, idare edir
+
+
 public class UserService { // metbex - bezen anbardan(repository) melumat isteyir
-
     private final UserRepository userRepository;
+    public UserService(UserRepository userRepository) { // "Dependency Injection" - (new userRepository yazmaq evezine ->
+                                                        // konstruktorda parametr kimi isteyirik ve Spring onu ozu getirib verir
+                                                        // metbex ozu ucun anbar tikmir(new etmir) Restoran rehberliyi(spring) hazir anbari ona verir
 
-    public UserService(UserRepository userRepository) { // Dependency Injection
+                                                        // benefits = loose coupling - "IoC(inversion of Control"
         this.userRepository = userRepository;
     }
 //==========================================================
-
-
     //1----------------------------------------
     public List<User> getAllUsers() {
         return userRepository.findAll();
@@ -34,7 +40,7 @@ public class UserService { // metbex - bezen anbardan(repository) melumat isteyi
     public User updateUser(Long id, User updatedUser) {
         User existing = getUserById(id);          // tapılmasa exception atır
         existing.setName(updatedUser.getName());
-        existing.setEmail(updatedUser.getEmail());
+        existing.setEmail(updatedUser.getEmail()); // user ucun name, mail
         return existing;
     }
 
