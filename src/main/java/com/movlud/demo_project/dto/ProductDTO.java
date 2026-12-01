@@ -1,4 +1,4 @@
-package com.movlud.demo_project;
+package com.movlud.demo_project.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

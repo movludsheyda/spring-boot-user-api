@@ -1,10 +1,9 @@
 package com.movlud.demo_project;
 
+import com.movlud.demo_project.dto.ProductDTO;
 import com.movlud.demo_project.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 
-import java.sql.Array;
-import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.List;
 

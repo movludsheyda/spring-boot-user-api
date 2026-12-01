@@ -4,6 +4,7 @@ package com.movlud.demo_project;
                                    // METBEX - esl is burdadir - metodlari istifade edir
                                    // Service SQL-i Reposiytory vasitesile cagirir (metbexe anbar lazimdir)
 
+import com.movlud.demo_project.dto.UserResponseDTO;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

@@ -1,6 +1,7 @@
 package com.movlud.demo_project;
 
 
+import com.movlud.demo_project.dto.ProductDTO;
 import com.movlud.demo_project.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

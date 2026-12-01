@@ -1,5 +1,6 @@
 package com.movlud.demo_project;
 
+import com.movlud.demo_project.dto.ProductDTO;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;

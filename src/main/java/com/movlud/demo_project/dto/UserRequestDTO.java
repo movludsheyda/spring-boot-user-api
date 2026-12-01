@@ -1,4 +1,4 @@
-package com.movlud.demo_project;
+package com.movlud.demo_project.dto;
 
 // only name and email, not id
 
