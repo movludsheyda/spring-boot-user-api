@@ -18,9 +18,9 @@ public class ProductService {
 
     public List<ProductDTO> getAllProducts(){
 
-        List<Product> products = productRepository.findAll();
-        List<ProductDTO> productDTOs = new ArrayList<>();
+        List<Product> products = productRepository.findAll(); // repository yalnız entity ilə işləyir, DTO-nun nə olduğunu bilmir. ona gore Product
 
+        List<ProductDTO> productDTOs = new ArrayList<>();
         for (Product p : products){
            ProductDTO d = convertToDTO(p);
            productDTOs.add(d);   // add
@@ -33,7 +33,7 @@ public class ProductService {
         return convertToDTO(product);
     }
 
-    public Product getProductById(Long id) {
+    public Product getProductById(Long id) { // NIYE BUNLARDA ProductDTO type deyil????????
         return productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product tapılmadı: " + id));
     }
@@ -68,11 +68,14 @@ public class ProductService {
         dto.setId(product.getId());
         dto.setName(product.getName());
         dto.setPrice(product.getPrice());
-        if (product.getCategory() != null) {
+        if (product.getCategory() != null) {  // NIYE BUNU IF ILE YOXLAYIRIQ??
             dto.setCategoryName(product.getCategory().getName());
         }
         return dto;
     }
-
+/* cvb: Product-ın category-si null ola bilər.
+null.getName() isə NullPointerException verir.
+if olmasa, kateqoriyasız bir product bütün getAllProducts()-i çökdürər.
+ */
 
 }

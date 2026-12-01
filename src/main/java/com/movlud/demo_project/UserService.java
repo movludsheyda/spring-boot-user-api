@@ -5,6 +5,7 @@ package com.movlud.demo_project;
                                    // Service SQL-i Reposiytory vasitesile cagirir (metbexe anbar lazimdir)
 
 import org.springframework.stereotype.Service;
+
 import java.util.List;
 
 @Service // bunu yazanda spring menim yerime bir obyekt - bean yaradir, idare edir
@@ -21,9 +22,11 @@ public class UserService { // metbex - bezen anbardan(repository) melumat isteyi
     }
 //==========================================================
     //1----------------------------------------
+
     public List<User> getAllUsers() {
         return userRepository.findAll();
     }
+
 
     //2----------------------------------------
     public User getUserById(Long id) {
@@ -47,5 +50,17 @@ public class UserService { // metbex - bezen anbardan(repository) melumat isteyi
     //4----------------------------------------
     public void deleteUser(Long id) {
         userRepository.deleteById(id);
+    }
+
+
+    public UserResponseDTO convertToDTO(User user) {
+
+        UserResponseDTO userDto = new UserResponseDTO();
+
+        userDto.setId(user.getId());
+        userDto.setName(user.getName());
+        userDto.setEmail(user.getEmail());
+
+        return userDto;
     }
 }
