@@ -1,7 +1,7 @@
 package com.movlud.demo_project;
 
 
-import com.movlud.demo_project.dto.ProductDTO;
+import com.movlud.demo_project.dto.ProductResponseDTO;
 import com.movlud.demo_project.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,11 +30,11 @@ public class ProductControllerTest {
     void getById_shouldReturn200_whenProductExists() throws Exception{
 
         // Arrange
-        ProductDTO productDTO = new ProductDTO();
-        productDTO.setName("Laptop");
+        ProductResponseDTO productResponseDTO = new ProductResponseDTO();
+        productResponseDTO.setName("Laptop");
 
         when (productService.getProductDTOById(1L))
-                .thenReturn(productDTO);
+                .thenReturn(productResponseDTO);
 
         // Act + Assert
         mockMvc.perform(get("/products/1"))

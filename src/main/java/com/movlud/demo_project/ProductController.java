@@ -1,6 +1,6 @@
 package com.movlud.demo_project;
 
-import com.movlud.demo_project.dto.ProductDTO;
+import com.movlud.demo_project.dto.ProductResponseDTO;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -16,12 +16,12 @@ public class ProductController {
 //===================================================
 
     @GetMapping                              // GET /products
-    public List<ProductDTO> getAll() {    // DIQQET ProductDTO tipinde toplayiriq productlari. cunki usere DTO informasiyasi besdi
+    public List<ProductResponseDTO> getAll() {    // DIQQET ProductDTO tipinde toplayiriq productlari. cunki usere DTO informasiyasi besdi
         return productService.getAllProducts();
     }
 
     @GetMapping("/{id}")                      // GET /products/1
-    public ProductDTO getById(@PathVariable Long id) { // Burda da get olduguna gore usere DTO data retunr edirik
+    public ProductResponseDTO getById(@PathVariable Long id) { // Burda da get olduguna gore usere DTO data retunr edirik
         return productService.getProductDTOById(id);
     }
 

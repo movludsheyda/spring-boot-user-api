@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 
                         // Client-ə ötürüləcək məlumatı təmsil edir.
 
-public class ProductDTO {
+public class ProductResponseDTO {
 
     private Long id;
     private String name;

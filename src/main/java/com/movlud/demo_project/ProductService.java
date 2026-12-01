@@ -1,6 +1,6 @@
 package com.movlud.demo_project;
 
-import com.movlud.demo_project.dto.ProductDTO;
+import com.movlud.demo_project.dto.ProductResponseDTO;
 import com.movlud.demo_project.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 
@@ -15,19 +15,19 @@ public class ProductService {
     }
 //=================================================
 
-    public List<ProductDTO> getAllProducts(){
+    public List<ProductResponseDTO> getAllProducts(){
 
         List<Product> products = productRepository.findAll(); // repository yalnız entity ilə işləyir, DTO-nun nə olduğunu bilmir. ona gore Product
 
-        List<ProductDTO> productDTOs = new ArrayList<>();
+        List<ProductResponseDTO> productResponseDTOs = new ArrayList<>();
         for (Product p : products){
-           ProductDTO d = convertToDTO(p);
-           productDTOs.add(d);   // add
+           ProductResponseDTO d = convertToDTO(p);
+           productResponseDTOs.add(d);   // add
         }
-        return productDTOs;
+        return productResponseDTOs;
     }
 
-    public ProductDTO getProductDTOById(Long id) {
+    public ProductResponseDTO getProductDTOById(Long id) {
         Product product = getProductById(id);
         return convertToDTO(product);
     }
@@ -60,9 +60,9 @@ public class ProductService {
     // Bu artıq mapping/transformation logic-dir.
     //Ona görə biz bunu Service-də saxlamışıq:
 
-    public ProductDTO convertToDTO(Product product) {
+    public ProductResponseDTO convertToDTO(Product product) {
 
-        ProductDTO dto = new ProductDTO();
+        ProductResponseDTO dto = new ProductResponseDTO();
 
         dto.setId(product.getId());
         dto.setName(product.getName());
