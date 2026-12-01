@@ -13,6 +13,7 @@
 - Git və terminal addımlarından heç birini keçmə: dəqiq komanda və gözlənilən nəticəni yaz. Mən Mac və IntelliJ istifadə edirəm.
 - Fayl dəyişməzdən əvvəl nə edəcəyini yaz və icazə istə. `main` branch-ə birbaşa yazma.
 - Kodumda səhv və ya zəif nöqtə görsən, açıq de.
+- Layihə xəritəsini əvvəl ver (fayllar, ardıcıllıq, yoxlama), sonra mən yazıram. Təkrarlanan pattern üçün (məndə artıq yazdığım nümunə varsa) kodu kiçik addımlarla yaz, diff göstər. Yeni konsepsiyanı mən yazıram.
 
 ## Plan
 1. User və Category üçün RequestDTO və ResponseDTO + validation (feature/user-category-dto)
