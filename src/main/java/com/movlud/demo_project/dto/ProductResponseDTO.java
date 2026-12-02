@@ -15,6 +15,7 @@ public class ProductResponseDTO {
     private Long id;
     private String name;
     private Double price;
+
     private String categoryName;  // Diqqet String categoryName, Category categoryName deyil ve ya Category category deyil
     // Product classda Category category-dir ve object inject olunur
 
