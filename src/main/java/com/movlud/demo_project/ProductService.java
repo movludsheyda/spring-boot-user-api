@@ -1,5 +1,6 @@
 package com.movlud.demo_project;
 
+import com.movlud.demo_project.dto.ProductRequestDTO;
 import com.movlud.demo_project.dto.ProductResponseDTO;
 import com.movlud.demo_project.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
@@ -9,10 +10,16 @@ import java.util.List;
 
 @Service
 public class ProductService {
+
+    //final o deməkdir ki, repository bir dəfə verilir və sonra dəyişdirilə bilməz.
     private final ProductRepository productRepository;
-    public ProductService (ProductRepository productRepository){
+    private final CategoryRepository categoryRepository; // bunu niye elave etdik?
+
+    public ProductService (ProductRepository productRepository, CategoryRepository categoryRepository){
         this.productRepository = productRepository;
+        this.categoryRepository = categoryRepository;
     }
+
 //=================================================
 
     public List<ProductResponseDTO> getAllProducts(){
@@ -37,16 +44,18 @@ public class ProductService {
                 .orElseThrow(() -> new ResourceNotFoundException("Product tapılmadı: " + id));
     }
 
-    public Product createProduct(Product product) {
-        return productRepository.save(product);
+    public ProductResponseDTO createProduct(ProductRequestDTO request) {
+        Product product = new Product();
+        applyRequest(product, request); // bu nedir?
+        return convertToDTO(productRepository.save(product));
     }
 
-    public Product updateProduct(Long id, Product updatedProduct) {
+    public ProductResponseDTO updateProduct(Long id, ProductRequestDTO request) {
         Product existing = getProductById(id);
-        existing.setName(updatedProduct.getName());
-        existing.setPrice(updatedProduct.getPrice());   // Product-da: name + price
-        return productRepository.save(existing);          // JPA dərsi: save() lazım! ???????????????????
+        applyRequest(existing, request);
+        return convertToDTO(productRepository.save(existing));
     }
+
 
     public void deleteProduct(Long id) {
 
@@ -76,5 +85,21 @@ public class ProductService {
 null.getName() isə NullPointerException verir.
 if olmasa, kateqoriyasız bir product bütün getAllProducts()-i çökdürər.
  */
+
+    private void applyRequest(Product product, ProductRequestDTO request) {
+        product.setName(request.getName());
+        product.setPrice(request.getPrice());
+
+        Category category = null;
+        if (request.getCategoryId() != null) {
+            category = categoryRepository.findById(request.getCategoryId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Category tapılmadı: " + request.getCategoryId()));
+        }
+        product.setCategory(category);
+    }
+    /*
+    create-də ona boş new Product() verilir və o, həmin product-ı doldurur.
+update-də ona DB-dən gələn mövcud product verilir və o, onun üzərinə yazır.
+     */
 
 }

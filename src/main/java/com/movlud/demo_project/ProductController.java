@@ -1,5 +1,6 @@
 package com.movlud.demo_project;
 
+import com.movlud.demo_project.dto.ProductRequestDTO;
 import com.movlud.demo_project.dto.ProductResponseDTO;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -31,8 +32,8 @@ public class ProductController {
                                  // from the request body, validate it according to its constraints."
 
     @PostMapping                             // POST /products
-    public Product create(@Valid @RequestBody Product product) {
-        return productService.createProduct(product);
+    public ProductResponseDTO create(@Valid @RequestBody ProductRequestDTO request) {
+        return productService.createProduct(request);
     }
 
     /*
@@ -46,8 +47,8 @@ MethodArgumentNotValidException
 
 
     @PutMapping("/{id}")                      // PUT /products/1
-    public Product update(@PathVariable Long id, @Valid @RequestBody Product product) { // !!!!!
-        return productService.updateProduct(id, product);
+    public ProductResponseDTO update(@PathVariable Long id, @Valid @RequestBody ProductRequestDTO request) { // !!!!!
+        return productService.updateProduct(id, request);
     }
 
     @DeleteMapping("/{id}")                   // DELETE /products/1

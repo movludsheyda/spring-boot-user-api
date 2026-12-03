@@ -1,5 +1,7 @@
 package com.movlud.demo_project;
 
+import com.movlud.demo_project.dto.ProductRequestDTO;
+import com.movlud.demo_project.dto.ProductResponseDTO;
 import com.movlud.demo_project.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,6 +13,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,8 +21,12 @@ import static org.mockito.Mockito.when;
 
 public class ProductServiceTest {
 
-    @Mock                                           // nock repository created
+    @Mock                                           // mock repository created
     private ProductRepository productRepository;
+
+    @Mock                                           // mock repository created
+    private CategoryRepository categoryRepository; // client categoryId göndərir → service həmin id ilə kateqoriyanı DB-də axtarmalıdır → bunun üçün categoryRepository lazımdır
+
 
     @InjectMocks                                     // it will inject to service
     private ProductService productService;
@@ -65,26 +72,24 @@ public class ProductServiceTest {
     @Test
     void createProduct_shouldSaveAndReturnProduct() {
         // Arrange
-        Product product = new Product();   // save ucun gondereceyik
-        product.setName("Laptop");
+        ProductRequestDTO request = new ProductRequestDTO("Laptop", 1500.0, null);   // save ucun gondereceyik - clientden gelir
 
-        Product savedProduct = new Product(); // repository-den qayidacaq
+        Product savedProduct = new Product(); // repository-de(database-de) yer alir.
         savedProduct.setId(1L);
         savedProduct.setName("Laptop");
+        savedProduct.setPrice(1500.0);
 
-        when(productRepository.save(product))
-                .thenReturn(savedProduct);
+        when(productRepository.save(any(Product.class))) // hər hansı Product obyekti-save-ə hansı Product gəlsə də, savedProduct qaytar."
+                .thenReturn(savedProduct);  // repositoryden save metodu cagrilanda oradaki obj(savedProduct) return et
 
         // Act
-
-        Product result = productService.createProduct(product);
+        ProductResponseDTO result = productService.createProduct(request); //client-e cavab gondermek ucun result obj yaradib ona repository save ile gelen obj menimsedir(save metodu cagirmaq ucun serviceden createProduct metodunu birinci cagiririq, cunki repository methodunu birbasa cagira bilmerik
 
         // Assert
-
         assertEquals(1L, result.getId());
         assertEquals("Laptop", result.getName());
 
-        verify(productRepository).save(product);
+        verify(productRepository).save(any(Product.class));
 
     }
 
@@ -94,33 +99,31 @@ public class ProductServiceTest {
     void updateProduct_shouldUpdateAndReturnProduct() {
 
         //Arrange
+        ProductRequestDTO request = new ProductRequestDTO("New Laptop", 150.0, null);
+        // client-dan gelen object - id olmur
 
-        Product product = new Product();
-        product.setName("Old Laptop");
-        product.setId(1L);
-        product.setPrice(100.0);
-
-        Product updatedProduct = new Product();
-        updatedProduct.setName("New Laptop");
-        updatedProduct.setPrice(150.0);
+        Product existingProduct = new Product(); // database-deki kohne object
+        existingProduct.setId(1L);
+        existingProduct.setName("Old Laptop");
+        existingProduct.setPrice(100.0);
         // id update etmirik, bize product-u etmek lazimdir
 
         when(productRepository.findById(1L))
-                .thenReturn(Optional.of(product));
+                .thenReturn(Optional.of(existingProduct));
 
-        when(productRepository.save(product))
-                .thenReturn(product);
+        when(productRepository.save(existingProduct))
+                .thenReturn(existingProduct);
 
         // Act
-        Product result = productService.updateProduct(1L, updatedProduct);
+        ProductResponseDTO result = productService.updateProduct(1L, request);
 
         // Assert
 
-        assertEquals("New Laptop", result.getName());
+        assertEquals("New Laptop", result.getName()); // köhnə → yeni dəyişdi?
         assertEquals(150.0, result.getPrice());
 
         verify(productRepository).findById(1L);
-        verify(productRepository).save(product);
+        verify(productRepository).save(existingProduct);
     }
 
     //------------------------------------------------------------
