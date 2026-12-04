@@ -4,6 +4,9 @@ package com.movlud.demo_project;
                                     // OFISIANT
                                     // Controller HTTP qati (SQL yoxdur)
 
+import com.movlud.demo_project.dto.UserRequestDTO;
+import com.movlud.demo_project.dto.UserResponseDTO;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -20,26 +23,34 @@ public class UserController {
 
     //===========================================================
 
-    @GetMapping
-    public List<User> getAll() {
+    @GetMapping     // Get / users
+    public List<UserResponseDTO> getAll() { // client-a DTO informasi gondermek isteyirik, data base yox
         return userService.getAllUsers();
     }
 
     @GetMapping("/{id}")
-    public User getById(@PathVariable Long id) { // extracts value from the URL /users/5 - 5 is path variable
-        return userService.getUserById(id);
+    public UserResponseDTO getById(@PathVariable Long id) { // extracts value from the URL /users/5 - 5 is path variable
+        return userService.getUserDTOById(id); // niye yuxaridaki getAll users() isleyir , amma burda getUserById(id) islemir??
     }
+    /*Tiplər uyğun gəlmir:
+
+getAllUsers() artıq List<UserResponseDTO> qaytarır ✅
+getUserById() isə User (entity) qaytarır ❌, controller metodu isə UserResponseDTO gözləyir.
+
+Ona görə controller DTO qaytaran getUserDTOById-ni çağırır.
+
+     */
 
     @PostMapping
-    public User create(@RequestBody User user) {  // @RequestBody+Jackson library:
+    public UserResponseDTO create(@RequestBody @Valid UserRequestDTO request) {  // @RequestBody+Jackson library:
                                                   // HTTP request-le gelen JSON data-ni("Ali") >>>
                                                   // Java object-e (burada User obj) convert edir
-        return userService.createUser(user);
+        return userService.createUser(request); // niye xeta verir??
     }
 //--------------------------------------------------------------
     @PutMapping("/{id}")
-    public User update(@PathVariable Long id, @RequestBody User user) { // value ve jason data
-        return userService.updateUser(id, user);
+    public UserResponseDTO update(@PathVariable Long id, @Valid @RequestBody UserRequestDTO request) { // value ve jason data
+        return userService.updateUser(id, request);
     }
 
     @DeleteMapping("/{id}")

@@ -10,20 +10,21 @@ import java.util.List;
 @RequestMapping("/products")
 
 public class ProductController {
-    private final ProductService productService;
+    private final ProductService productService; //controller service-i istifadə edecek
+
     public ProductController(ProductService productService) {
-        this.productService = productService;
+        this.productService = productService; // Spring ProductService obyektini controller-ə verəcək
     }
 //===================================================
 
     @GetMapping                              // GET /products
-    public List<ProductResponseDTO> getAll() {    // DIQQET ProductDTO tipinde toplayiriq productlari. cunki usere DTO informasiyasi besdi
+    public List<ProductResponseDTO> getAll() {  // DIQQET ProductResponseDTO tipinde toplayiriq productlari. cunki client-a DTO informasiyasi besdi
         return productService.getAllProducts();
     }
 
     @GetMapping("/{id}")                      // GET /products/1
     public ProductResponseDTO getById(@PathVariable Long id) { // Burda da get olduguna gore usere DTO data retunr edirik
-        return productService.getProductDTOById(id);
+        return productService.getProductDTOById(id); // niye DTO? niye getAllProducts kimi oldugu kimi qalmir??
     }
 
 

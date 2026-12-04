@@ -21,6 +21,7 @@ public class ProductService {
     }
 
 //=================================================
+    //1----------------------------------------
 
     public List<ProductResponseDTO> getAllProducts(){
 
@@ -28,31 +29,33 @@ public class ProductService {
 
         List<ProductResponseDTO> productResponseDTOs = new ArrayList<>();
         for (Product p : products){
-           ProductResponseDTO d = convertToDTO(p);
-           productResponseDTOs.add(d);   // add
+           productResponseDTOs.add(convertToDTO(p));
         }
         return productResponseDTOs;
     }
 
-    public ProductResponseDTO getProductDTOById(Long id) {
-        Product product = getProductById(id);
-        return convertToDTO(product);
-    }
-
+    //2----------------------------------------
     public Product getProductById(Long id) { // NIYE BUNLARDA ProductDTO type deyil????????
         return productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product tapılmadı: " + id));
     }
 
+    public ProductResponseDTO getProductDTOById(Long id) {
+        Product product = getProductById(id); // birinci data baseden entity object tapiriq
+        return convertToDTO(product); // sonra onu dto convert edib return edirik
+    }
+
+    //3----------------------------------------
     public ProductResponseDTO createProduct(ProductRequestDTO request) {
         Product product = new Product();
         applyRequest(product, request); // bu nedir?
         return convertToDTO(productRepository.save(product));
     }
 
+    //4----------------------------------------
     public ProductResponseDTO updateProduct(Long id, ProductRequestDTO request) {
         Product existing = getProductById(id);
-        applyRequest(existing, request);
+        applyRequest(existing, request); // ??
         return convertToDTO(productRepository.save(existing));
     }
 
