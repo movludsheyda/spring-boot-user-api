@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Service
+
 public class ProductService {
 
     //final o deməkdir ki, repository bir dəfə verilir və sonra dəyişdirilə bilməz.
@@ -48,14 +49,18 @@ public class ProductService {
     //3----------------------------------------
     public ProductResponseDTO createProduct(ProductRequestDTO request) {
         Product product = new Product();
-        applyRequest(product, request); // bu nedir?
+        // applyRequest(product, request);
+        product.setName(request.getName());
+        product.setPrice(request.getPrice());
         return convertToDTO(productRepository.save(product));
     }
 
     //4----------------------------------------
     public ProductResponseDTO updateProduct(Long id, ProductRequestDTO request) {
-        Product existing = getProductById(id);
-        applyRequest(existing, request); // ??
+        Product existing = getProductById(id);//existing qutunun özü deyil, qutuya aparan ünvandır (göstərici) ve yeni product yaratmiriq , movcud olani cagiririq
+        // applyRequest(existing, request); // applyRequest metoda həmin qutunun ünvanı(existing) verilir ve existing-e set edilir request-le gelen parametrler
+        existing.setName(request.getName());
+        existing.setPrice(request.getPrice());
         return convertToDTO(productRepository.save(existing));
     }
 
@@ -79,6 +84,7 @@ public class ProductService {
         dto.setId(product.getId());
         dto.setName(product.getName());
         dto.setPrice(product.getPrice());
+
         if (product.getCategory() != null) {  // NIYE BUNU IF ILE YOXLAYIRIQ??
             dto.setCategoryName(product.getCategory().getName());
         }
@@ -89,20 +95,22 @@ null.getName() isə NullPointerException verir.
 if olmasa, kateqoriyasız bir product bütün getAllProducts()-i çökdürər.
  */
 
+    /*
     private void applyRequest(Product product, ProductRequestDTO request) {
         product.setName(request.getName());
         product.setPrice(request.getPrice());
-
         Category category = null;
+
         if (request.getCategoryId() != null) {
             category = categoryRepository.findById(request.getCategoryId())
                     .orElseThrow(() -> new ResourceNotFoundException("Category tapılmadı: " + request.getCategoryId()));
         }
         product.setCategory(category);
     }
+     */
     /*
     create-də ona boş new Product() verilir və o, həmin product-ı doldurur.
-update-də ona DB-dən gələn mövcud product verilir və o, onun üzərinə yazır.
+     update-də ona DB-dən gələn mövcud product verilir və o, onun üzərinə yazır.
      */
 
 }

@@ -1,5 +1,8 @@
 package com.movlud.demo_project;
 
+import com.movlud.demo_project.dto.CategoryRequestDTO;
+import com.movlud.demo_project.dto.CategoryResponseDTO;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -8,29 +11,30 @@ import java.util.List;
 
 public class CategoryController {
     private final CategoryService categoryService;
+
     public CategoryController(CategoryService categoryService) {
         this.categoryService = categoryService;
     }
     //===========================================
 
     @GetMapping
-    public List<Category> getAllForController() {
+    public List<CategoryResponseDTO> getAllForController() {
         return categoryService.getAllCategories();
     }
 
     @GetMapping("/{id}")
-    public Category getByIdForController(@PathVariable Long id) {
-        return categoryService.getCategoryById(id);
+    public CategoryResponseDTO getByIdForController(@PathVariable Long id) {
+        return categoryService.getCategoryDTOById(id);
     }
 
     @PostMapping
-    public Category createCategoryForController (@RequestBody Category category){
-         return categoryService.createCategory(category);
+    public CategoryResponseDTO createCategoryForController (@RequestBody @Valid CategoryRequestDTO requestDTO){
+         return categoryService.createCategory(requestDTO);
     }
 
     @PutMapping ("/{id}")
-    public Category updateCategoryForController (@PathVariable Long id, @RequestBody Category updated){
-         return categoryService.updateCategory(id, updated);
+    public CategoryResponseDTO updateCategoryForController (@PathVariable Long id, @RequestBody @Valid CategoryRequestDTO request){
+         return categoryService.updateCategory( id, request);
 
     }
 
