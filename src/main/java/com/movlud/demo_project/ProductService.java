@@ -48,6 +48,7 @@ public class ProductService {
 
     //3----------------------------------------
     public ProductResponseDTO createProduct(ProductRequestDTO request) {
+
         Product product = new Product();
         // applyRequest(product, request);
         product.setName(request.getName());

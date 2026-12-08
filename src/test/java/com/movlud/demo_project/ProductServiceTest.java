@@ -26,7 +26,7 @@ public class ProductServiceTest {
 
     @Mock                                           // mock repository created
     private CategoryRepository categoryRepository; // client categoryId göndərir → service həmin id ilə kateqoriyanı DB-də axtarmalıdır → bunun üçün categoryRepository lazımdır
-
+// bu mock hec yerde deyesen istiade olunmadi bu classda niye bunu elave etdik ki?
 
     @InjectMocks                                     // it will inject to service
     private ProductService productService;
@@ -38,6 +38,7 @@ public class ProductServiceTest {
     void getProductById_shouldThrowResourceNotFoundException_whenProductDoesNotExist() {
 
         //Arrange
+        // product yaradib yoxlamiriq, birbasa olmayan product id-ni yoxlayiriq
         when(productRepository.findById(99L))       // case
                 .thenReturn(Optional.empty());
 
@@ -71,6 +72,7 @@ public class ProductServiceTest {
 
     @Test
     void createProduct_shouldSaveAndReturnProduct() {
+
         // Arrange
         ProductRequestDTO request = new ProductRequestDTO("Laptop", 1500.0, null);   // save ucun gondereceyik - clientden gelir
 
@@ -108,7 +110,7 @@ public class ProductServiceTest {
         existingProduct.setPrice(100.0);
         // id update etmirik, bize product-u etmek lazimdir
 
-        when(productRepository.findById(1L))
+        when(productRepository.findById(1L)) // findById ya getProductByID???
                 .thenReturn(Optional.of(existingProduct));
 
         when(productRepository.save(existingProduct))
@@ -135,7 +137,7 @@ public class ProductServiceTest {
         Product product = new Product();
         product.setId(1L);
 
-        when(productRepository.findById(1L))
+        when(productRepository.findById(1L)) // findById????
                 .thenReturn(Optional.of(product));
 
         // Act
@@ -154,13 +156,24 @@ public class ProductServiceTest {
 
         //Arrange
 
-        when(productRepository.findById(99L))
+        when(productRepository.findById(99L)) // niye bunu edirik/ zaten bu object yoxdursa
                 .thenReturn(Optional.empty());
+        /*Silmirik, testin bütün mənası elə budur.
+        Test yoxlayır ki, service olmayan obyekti silməyə icazə vermir və 404 atır.
+        Testin adı da bunu deyir: ...shouldThrow...whenDoesNotExist.
+
+         */
 
         // ACT + Assert
 
         assertThrows(ResourceNotFoundException.class,
-                () -> productService.deleteProduct(99L)
+                () -> productService.deleteProduct(99L) // olmayan objecti nece silirik?
+
+                /*Mock əsl DB deyil, boş bir saxta anbardır. Bu sətirlə "dünyanı" açıq təsvir edirik: "DB-də 99 nömrəli obyekt yoxdur."
+                Mockito default olaraq da boş Optional qaytarır, yəni test bu sətir olmadan da keçər.
+                Amma bu sətirlə test oxunaqlı olur: hekayənin bir cümləsidir.
+                 */
+
         ); //servise delete methodunda exception atmir deye ilk test fail/RED
         // sonra delete product metdouna service-de kicid duzelis, getproductbyid elave etmek exception almaq ucun
         // successfull delete testi deyismelidir, arrange elave edilir indi
