@@ -33,7 +33,7 @@ public class ProductControllerTest {
         ProductResponseDTO productResponseDTO = new ProductResponseDTO();
         productResponseDTO.setName("Laptop");
 
-        when (productService.getProductDTOById(1L))
+        when (productService.getProductById(1L))
                 .thenReturn(productResponseDTO);
 
         // Act + Assert
@@ -47,7 +47,7 @@ public class ProductControllerTest {
     void getById_shouldReturn404_whenProductDoesNotExist() throws Exception {
 
         // Arrange
-        when(productService.getProductDTOById(99L))
+        when(productService.getProductById(99L))
                 .thenThrow(new ResourceNotFoundException("Product not found: 99"));
 
         // Act + Assert

@@ -42,16 +42,8 @@ public class UserService { // metbex - bezen anbardan(repository) melumat isteyi
     }
 
     //2----------------------------------------
-    public User getUserById(Long id) { // entity qaytaran (daxili istifadə üçün) // bunu silmeye ehtiyac yoxdu? Xeyr
-        // Bu methodu getUserDTOById, updateUser və deleteUser daxildə istifadə edir. Update etmək üçün entity lazımdır, çünki DTO-nu save etmək olmur.
-        return userRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("User tapılmadı: " + id));
-    } // diqqet entity typle object get edende exception ola biler, amma dto type object get edende olmur. niye??
-      // Əslində ikisində də olur. getUserDTOById içəridə getUserById-ni çağırır, exception da oradan yuxarı ötürülür.
-    // Exception-u yalnız bir yerdə yazırıq, təkrarlamırıq.
-
-    public UserResponseDTO getUserDTOById(Long id) { // DTO qaytaran (client üçün). // bunu da getUserByIdForDTOResponse etmek olarmi
-        User user = getUserById(id); // birinci data baseden entity object tapiriq
+    public UserResponseDTO getUserById(Long id) { // DTO qaytaran (client üçün). Əvvəlki adı: getUserDTOById
+        User user = findUserOrThrow(id); // birinci data baseden entity object tapiriq
         return convertToDTO(user);  // sonra onu dto convert edib return edirik
     }
 
@@ -66,19 +58,27 @@ public class UserService { // metbex - bezen anbardan(repository) melumat isteyi
 
     //4----------------------------------------
     public UserResponseDTO updateUser(Long id, UserRequestDTO userRequest) {
-        User existing = getUserById(id);          // tapılmasa exception atır
+        User existing = findUserOrThrow(id);      // tapılmasa exception atır
         applyRequest(existing, userRequest);
         return convertToDTO(userRepository.save(existing));
     }
 
     //4----------------------------------------
     public void deleteUser(Long id) {
-        getUserById(id);
+        findUserOrThrow(id);
         userRepository.deleteById(id);
     }
 
+    //=========== private köməkçi metodlar (yalnız bu class daxilində) ===========
 
-    public UserResponseDTO convertToDTO(User user) {
+    private User findUserOrThrow(Long id) { // entity qaytaran (daxili istifadə üçün). Əvvəlki adı: public getUserById
+        // getUserById, updateUser və deleteUser bunu daxildə istifadə edir. Update etmək üçün entity lazımdır, çünki DTO-nu save etmək olmur.
+        return userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User tapılmadı: " + id));
+    } // Exception həm entity, həm DTO metodunda olur: getUserById içəridə findUserOrThrow-u çağırır, exception oradan yuxarı ötürülür.
+    // Exception-u yalnız bir yerdə yazırıq, təkrarlamırıq.
+
+    private UserResponseDTO convertToDTO(User user) {
 
         UserResponseDTO userDto = new UserResponseDTO();
 

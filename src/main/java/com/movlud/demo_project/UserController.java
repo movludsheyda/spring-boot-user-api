@@ -30,15 +30,12 @@ public class UserController {
 
     @GetMapping("/{id}")
     public UserResponseDTO getById(@PathVariable Long id) { // extracts value from the URL /users/5 - 5 is path variable
-        return userService.getUserDTOById(id); // niye yuxaridaki getAll users() isleyir , amma burda getUserById(id) islemir??
+        return userService.getUserById(id);
     }
-    /*Tiplər uyğun gəlmir:
-
-getAllUsers() artıq List<UserResponseDTO> qaytarır ✅
-getUserById() isə User (entity) qaytarır ❌, controller metodu isə UserResponseDTO gözləyir.
-
-Ona görə controller DTO qaytaran getUserDTOById-ni çağırır.
-
+    /*Əvvəl burada sual var idi: "niyə getUserById(id) işləmir?"
+    Səbəb: köhnə getUserById User (entity) qaytarırdı, controller isə UserResponseDTO gözləyir.
+    İndi qayda: Service-də bütün public metodlar DTO qaytarır,
+    entity qaytaran metod private findUserOrThrow-dur və controller onu görmür.
      */
 
     @PostMapping

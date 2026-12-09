@@ -33,14 +33,8 @@ public class CategoryService {
 
 
     //2----------------------------------------
-    public Category getCategoryById(Long id){
-        return categoryRepository.findById(id)
-                .orElseThrow(() ->
-                new ResourceNotFoundException ("Category tapilmadi:" + id));
-    }
-
-    public CategoryResponseDTO getCategoryDTOById (Long id){
-        return convertToDTO(getCategoryById(id)); // data baseden entity objecti alib sonra onu convert edirik
+    public CategoryResponseDTO getCategoryById (Long id){ // DTO qaytaran (client üçün). Əvvəlki adı: getCategoryDTOById
+        return convertToDTO(findCategoryOrThrow(id)); // data baseden entity objecti alib sonra onu convert edirik
     }
 
     //3----------------------------------------
@@ -54,7 +48,7 @@ public class CategoryService {
 
 // 4----------------------------------------
     public CategoryResponseDTO updateCategory (Long id, CategoryRequestDTO request) {
-        Category existingCategory = getCategoryById(id); // bu defe yaratmiriq, movcud category-ni get edirik databaseden
+        Category existingCategory = findCategoryOrThrow(id); // bu defe yaratmiriq, movcud category-ni get edirik databaseden
         existingCategory.setName(request.getName()); // set et
         return convertToDTO(categoryRepository.save(existingCategory)); // save et
 
@@ -63,11 +57,19 @@ public class CategoryService {
     }
 
     public void deleteCategory(Long id) {
-        getCategoryById(id);
+        findCategoryOrThrow(id);
         categoryRepository.deleteById(id);
     }
 
-    public CategoryResponseDTO convertToDTO(Category category){
+    //=========== private köməkçi metodlar (yalnız bu class daxilində) ===========
+
+    private Category findCategoryOrThrow(Long id){ // entity qaytaran (daxili istifadə üçün). Əvvəlki adı: public getCategoryById
+        return categoryRepository.findById(id)
+                .orElseThrow(() ->
+                new ResourceNotFoundException ("Category tapilmadi:" + id));
+    }
+
+    private CategoryResponseDTO convertToDTO(Category category){
 
         CategoryResponseDTO dto = new CategoryResponseDTO();
 

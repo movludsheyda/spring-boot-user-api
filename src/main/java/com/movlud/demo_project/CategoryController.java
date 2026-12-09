@@ -24,7 +24,7 @@ public class CategoryController {
 
     @GetMapping("/{id}")
     public CategoryResponseDTO getByIdForController(@PathVariable Long id) {
-        return categoryService.getCategoryDTOById(id);
+        return categoryService.getCategoryById(id);
     }
 
     @PostMapping

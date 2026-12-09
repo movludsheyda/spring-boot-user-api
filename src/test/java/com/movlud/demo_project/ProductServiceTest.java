@@ -61,7 +61,7 @@ public class ProductServiceTest {
                 .thenReturn(Optional.of(product));
 
         //ACT
-        Product result = productService.getProductById(1L);
+        ProductResponseDTO result = productService.getProductById(1L); // indi public metod DTO qaytarır
 
         // Assert
         assertEquals(1L, result.getId());

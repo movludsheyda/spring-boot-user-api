@@ -24,7 +24,7 @@ public class ProductController {
 
     @GetMapping("/{id}")                      // GET /products/1
     public ProductResponseDTO getById(@PathVariable Long id) { // Burda da get olduguna gore usere DTO data retunr edirik
-        return productService.getProductDTOById(id); // niye DTO? niye getAllProducts kimi oldugu kimi qalmir??
+        return productService.getProductById(id); // niye DTO? niye getAllProducts kimi oldugu kimi qalmir??
     }
 
 

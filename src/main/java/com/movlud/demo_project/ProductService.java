@@ -36,13 +36,8 @@ public class ProductService {
     }
 
     //2----------------------------------------
-    public Product getProductById(Long id) { // NIYE BUNLARDA ProductDTO type deyil????????
-        return productRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Product tapılmadı: " + id));
-    }
-
-    public ProductResponseDTO getProductDTOById(Long id) {
-        Product product = getProductById(id); // birinci data baseden entity object tapiriq
+    public ProductResponseDTO getProductById(Long id) { // DTO qaytaran (client üçün). Əvvəlki adı: getProductDTOById
+        Product product = findProductOrThrow(id); // birinci data baseden entity object tapiriq
         return convertToDTO(product); // sonra onu dto convert edib return edirik
     }
 
@@ -58,7 +53,7 @@ public class ProductService {
 
     //4----------------------------------------
     public ProductResponseDTO updateProduct(Long id, ProductRequestDTO request) {
-        Product existing = getProductById(id);//existing qutunun özü deyil, qutuya aparan ünvandır (göstərici) ve yeni product yaratmiriq , movcud olani cagiririq
+        Product existing = findProductOrThrow(id);//existing qutunun özü deyil, qutuya aparan ünvandır (göstərici) ve yeni product yaratmiriq , movcud olani cagiririq
         // applyRequest(existing, request); // applyRequest metoda həmin qutunun ünvanı(existing) verilir ve existing-e set edilir request-le gelen parametrler
         existing.setName(request.getName());
         existing.setPrice(request.getPrice());
@@ -68,17 +63,24 @@ public class ProductService {
 
     public void deleteProduct(Long id) {
 
-        getProductById(id); // bu TDD green testi ucun sonradan elave olundu  . ??????????????????????
+        findProductOrThrow(id); // bu TDD green testi ucun sonradan elave olundu  . ??????????????????????
         productRepository.deleteById(id);
     }
 
+    //=========== private köməkçi metodlar (yalnız bu class daxilində) ===========
+
+    private Product findProductOrThrow(Long id) { // entity qaytaran (daxili istifadə üçün). Əvvəlki adı: public getProductById
+        // NIYE BUNLARDA ProductDTO type deyil? -> cunki update ucun entity lazimdir, DTO-nu save etmek olmur
+        return productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product tapılmadı: " + id));
+    }
 
     //===========================================
     // Product Entity → ProductDTO çevrilməsi
     // Bu artıq mapping/transformation logic-dir.
     //Ona görə biz bunu Service-də saxlamışıq:
 
-    public ProductResponseDTO convertToDTO(Product product) {
+    private ProductResponseDTO convertToDTO(Product product) {
 
         ProductResponseDTO dto = new ProductResponseDTO();
 
