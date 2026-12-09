@@ -26,10 +26,11 @@ public class UserService { // metbex - bezen anbardan(repository) melumat isteyi
         this.userRepository = userRepository;
     }
 //==========================================================
+
     //1----------------------------------------
 
-    //
-    public List<UserResponseDTO> getAllUsers() { // men bunun adini getAllUsersForDTOResponse etmek isteyirem ki qarisiqliq olmasin
+    // public methodlar DTO ucundur
+    public List<UserResponseDTO> getAllUsers() { // client-a DTO informasi gondermek isteyirik, data base yox // Bax controllere
 
         List<User>users = userRepository.findAll(); // repository-den entity ucun userler listini aliriq
 
@@ -51,16 +52,21 @@ public class UserService { // metbex - bezen anbardan(repository) melumat isteyi
 
     public UserResponseDTO createUser (UserRequestDTO userRequest){
 
+        // create / update ucun entity(user-in ozu) lazimdir, DTO-nu save etmek olmur - bax save hisseye
         User user = new User();
+
         applyRequest(user, userRequest);
         return convertToDTO(userRepository.save(user));
     }
 
     //4----------------------------------------
     public UserResponseDTO updateUser(Long id, UserRequestDTO userRequest) {
+
+        // create / update ucun entity(existing-in ozu) lazimdir, DTO-nu save etmek olmur
         User existing = findUserOrThrow(id);      // tapılmasa exception atır
+
         applyRequest(existing, userRequest);
-        return convertToDTO(userRepository.save(existing));
+        return convertToDTO(userRepository.save(existing)); // create / update ucun entity(exisiting objecti) lazimdir, DTO-nu save etmek olmur
     }
 
     //4----------------------------------------
@@ -69,6 +75,9 @@ public class UserService { // metbex - bezen anbardan(repository) melumat isteyi
         userRepository.deleteById(id);
     }
 
+
+
+    //============================================================================
     //=========== private köməkçi metodlar (yalnız bu class daxilində) ===========
 
     private User findUserOrThrow(Long id) { // entity qaytaran (daxili istifadə üçün). Əvvəlki adı: public getUserById
@@ -77,6 +86,7 @@ public class UserService { // metbex - bezen anbardan(repository) melumat isteyi
                 .orElseThrow(() -> new ResourceNotFoundException("User tapılmadı: " + id));
     } // Exception həm entity, həm DTO metodunda olur: getUserById içəridə findUserOrThrow-u çağırır, exception oradan yuxarı ötürülür.
     // Exception-u yalnız bir yerdə yazırıq, təkrarlamırıq.
+
 
     private UserResponseDTO convertToDTO(User user) {
 
@@ -89,7 +99,7 @@ public class UserService { // metbex - bezen anbardan(repository) melumat isteyi
         return userDto;
     }
 
-     private void applyRequest(User user, UserRequestDTO request) {
+    private void applyRequest(User user, UserRequestDTO request) {
         user.setName(request.getName());
         user.setEmail(request.getEmail());
     }

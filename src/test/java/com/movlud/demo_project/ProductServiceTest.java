@@ -137,27 +137,34 @@ public class ProductServiceTest {
     void deleteProduct_shouldCallDeleteById() {
         //arrange - TDD green testi ucun sonradan elave edilir
 
-        Product product = new Product();
+        Product product = new Product(); // bunu niye edirik? bu harda yaranir ? mock-da ya database-de
+        // CAVAB: Nə DB-də, nə mock-da. Testin öz RAM-ında yaranan adi Java obyektidir.
+        // deleteProduct əvvəlcə findProductOrThrow → findById(1L) çağırır.
+        // Mock "bir şey" qaytarmalıdır, boş qaytarsa exception atılar və silmə olmaz.
+        // Ona görə saxta məhsul düzəldib mock-a veririk: "1 soruşulsa, bunu ver".
         product.setId(1L);
 
-        when(productRepository.findById(1L)) // findById????
+        when(productRepository.findById(1L)) // findById???? bu method hardadir? service classda gore bilmirem, repository-nin hazir metodudur?
+                // CAVAB: Bəli, hazır metoddur. ProductRepository extends JpaRepository<Product, Long>
+                // → findById, findAll, save, deleteById pulsuz gəlir (IntelliJ: Cmd+B → CrudRepository).
+                // Service-də deleteProduct-un içində yox, findProductOrThrow-un içində çağırılır.
                 .thenReturn(Optional.of(product));
 
         // Act
         productService.deleteProduct(1L);
 
-        // Asssert
+        // Assert
         verify(productRepository).deleteById(1L);
     }
 
-    //------------------------------------------------------------
 
     @Test
         // for TDD
-
     void deleteProduct_shouldThrowResourceNotFoundException_whenProductDoesNotExist() {
 
         //Arrange
+        // when(...) ilə yalnız mock olunan obyektin metodunu təyin edirik.
+        // Mock olunan obyekt productRepository-dir, productService isə əsl obyektdir.
 
         when(productRepository.findById(99L)) // niye bunu edirik/ zaten bu object yoxdursa
                 .thenReturn(Optional.empty());

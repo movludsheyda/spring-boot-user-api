@@ -44,7 +44,9 @@ public class ProductService {
     //3----------------------------------------
     public ProductResponseDTO createProduct(ProductRequestDTO request) {
 
+       // create / update ucun entity lazimdir, DTO-nu save etmek olmur - bax save hisseye
         Product product = new Product();
+
         // applyRequest(product, request);
         product.setName(request.getName());
         product.setPrice(request.getPrice());
@@ -53,7 +55,9 @@ public class ProductService {
 
     //4----------------------------------------
     public ProductResponseDTO updateProduct(Long id, ProductRequestDTO request) {
+       // create / update ucun entity lazimdir, DTO-nu save etmek olmur
         Product existing = findProductOrThrow(id);//existing qutunun özü deyil, qutuya aparan ünvandır (göstərici) ve yeni product yaratmiriq , movcud olani cagiririq
+
         // applyRequest(existing, request); // applyRequest metoda həmin qutunun ünvanı(existing) verilir ve existing-e set edilir request-le gelen parametrler
         existing.setName(request.getName());
         existing.setPrice(request.getPrice());
@@ -64,13 +68,21 @@ public class ProductService {
     public void deleteProduct(Long id) {
 
         findProductOrThrow(id); // bu TDD green testi ucun sonradan elave olundu  . ??????????????????????
+        // CAVAB: Bu sətir "qoruyucu"dur: məhsul yoxdursa 404 atır, deleteById-ə çatmır.
+        // Test 2 (..._whenProductDoesNotExist) bunun üçün yazıldı: əvvəl RED, bu sətir əlavə olundu → GREEN.
+        // Sonra Test 1 (deleteProduct_shouldCallDeleteById) RED oldu, çünki anbar boş idi →
+        // ona ARRANGE (new Product + when findById) əlavə etdik → yenə GREEN.
         productRepository.deleteById(id);
     }
 
+
+
+
+    //=======================================
     //=========== private köməkçi metodlar (yalnız bu class daxilində) ===========
 
     private Product findProductOrThrow(Long id) { // entity qaytaran (daxili istifadə üçün). Əvvəlki adı: public getProductById
-        // NIYE BUNLARDA ProductDTO type deyil? -> cunki update ucun entity lazimdir, DTO-nu save etmek olmur
+        // NIYE BUNLARDA ProductDTO type deyil? -> cunki create / update ucun entity lazimdir, DTO-nu save etmek olmur
         return productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product tapılmadı: " + id));
     }

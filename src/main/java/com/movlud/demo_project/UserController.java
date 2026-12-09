@@ -15,6 +15,7 @@ import java.util.List;
 
 
 public class UserController {
+
     private final UserService userService; // -> controller service-i istifadə edecek
 
     public UserController(UserService userService) {
@@ -23,9 +24,11 @@ public class UserController {
 
     //===========================================================
 
+    //1----------------------------------------
+
     @GetMapping     // Get / users
-    public List<UserResponseDTO> getAll() { // client-a DTO informasi gondermek isteyirik, data base yox
-        return userService.getAllUsers();
+    public List<UserResponseDTO> getAll() {
+        return userService.getAllUsers(); // client-a DTO informasi gondermek isteyirik, data base yox
     }
 
     @GetMapping("/{id}")

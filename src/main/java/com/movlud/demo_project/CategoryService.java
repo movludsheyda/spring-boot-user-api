@@ -50,10 +50,15 @@ public class CategoryService {
     public CategoryResponseDTO updateCategory (Long id, CategoryRequestDTO request) {
         Category existingCategory = findCategoryOrThrow(id); // bu defe yaratmiriq, movcud category-ni get edirik databaseden
         existingCategory.setName(request.getName()); // set et
-        return convertToDTO(categoryRepository.save(existingCategory)); // save et
 
-        // müvəqqəti (bug-lı versiya):
-        // return convertToDTO(existingCategory);
+        // ===== NİYƏ save? =====
+        // setName yalnız RAM-dakı Java obyektini dəyişir, DB-yə heç nə yazmır.
+        // Service-də @Transactional yoxdur, ona görə Hibernate dəyişikliyi özü DB-yə yazmır.
+        // save çağırmasaq, dəyişiklik itir.
+        // 🐞 Bug-lı versiya: return convertToDTO(existingCategory);
+        //    Client 200 + "Books" görür, amma DB-də hələ də "Electronics" qalır.
+        //    Növbəti GET /categories/1 yenə "Electronics" qaytarır.
+        return convertToDTO(categoryRepository.save(existingCategory)); // save et
     }
 
     public void deleteCategory(Long id) {
