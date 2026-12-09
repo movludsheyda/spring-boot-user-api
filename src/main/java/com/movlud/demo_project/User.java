@@ -25,8 +25,8 @@ public class User {
 
     @Id    // Primary key
     @GeneratedValue(strategy = GenerationType.IDENTITY) // Auto_increment
+    private Long id;
 
-    private Long id;  //
     private  String name; // name VARCHAR(255)
     private String email; // email VARCHAR(255)
 

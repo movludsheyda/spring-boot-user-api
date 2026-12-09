@@ -85,7 +85,10 @@ public class ProductServiceTest {
                 .thenReturn(savedProduct);  // repositoryden save metodu cagrilanda oradaki obj(savedProduct) return et
 
         // Act
-        ProductResponseDTO result = productService.createProduct(request); //client-e cavab gondermek ucun result obj yaradib ona repository save ile gelen obj menimsedir(save metodu cagirmaq ucun serviceden createProduct metodunu birinci cagiririq, cunki repository methodunu birbasa cagira bilmerik
+        ProductResponseDTO result = productService.createProduct(request);
+        //client-e cavab gondermek ucun result obj yaradib ona repository save ile gelen obj menimsedir
+        // (save metodu cagirmaq ucun serviceden createProduct metodunu birinci cagiririq,
+        // cunki repository methodunu birbasa cagira bilmerik
 
         // Assert
         assertEquals(1L, result.getId());

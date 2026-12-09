@@ -40,4 +40,6 @@ public class ProductRequestDTO {
       categoryName isə Response-da var, çünki client-ə oxunaqlı ad göstərmək lazımdır.
       Qayda belədir: client-dən id gəlir, client-ə ad gedir.
     */
-}
+
+    // client niye id gonderir ki? category id gonderen client niye userRequest-de user id gondemrir ve ya ele Product id gondermir???
+}// ve umumiyyetle cliente niye id veririk?????

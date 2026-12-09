@@ -57,6 +57,9 @@ public class CategoryService {
         Category existingCategory = getCategoryById(id); // bu defe yaratmiriq, movcud category-ni get edirik databaseden
         existingCategory.setName(request.getName()); // set et
         return convertToDTO(categoryRepository.save(existingCategory)); // save et
+
+        // müvəqqəti (bug-lı versiya):
+        // return convertToDTO(existingCategory);
     }
 
     public void deleteCategory(Long id) {
