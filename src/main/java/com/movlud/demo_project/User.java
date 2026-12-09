@@ -9,17 +9,18 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 //========================================================
 @Entity// bu sinif bazada bir cedvele uygundur
 @Table(name = "users") // CREATE TABLE users()
 
-@Data  // lambok - avtometik metodlar yaradir
-@AllArgsConstructor
-@NoArgsConstructor
+@Getter  // lombok - avtomatik getter metodları yaradır
+@Setter  // lombok - avtomatik setter metodları yaradır
+@NoArgsConstructor   // JPA üçün mütləqdir: Hibernate obyekti boş konstruktorla yaradır
+// @Data yox: entity-lərdə hamısında eyni qayda. @Data DTO-larda qalır.
 
 public class User {
 

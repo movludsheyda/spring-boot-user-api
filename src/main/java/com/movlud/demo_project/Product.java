@@ -1,17 +1,18 @@
 package com.movlud.demo_project;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 
 @Entity
 @Table(name="products")               // Database-dəki məlumatı təmsil edir.
 
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
+@Getter
+@Setter
+@NoArgsConstructor   // JPA üçün mütləqdir: Hibernate obyekti boş konstruktorla yaradır
+// @Data yox: toString/equals/hashCode Product <-> Category arasında sonsuz dövrə yaradır (StackOverflowError)
 
 public class Product {
 
