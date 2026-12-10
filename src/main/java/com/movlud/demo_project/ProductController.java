@@ -10,45 +10,31 @@ import java.util.List;
 @RequestMapping("/products")
 
 public class ProductController {
-    private final ProductService productService; //controller service-i istifadə edecek
+    private final ProductService productService;
 
     public ProductController(ProductService productService) {
-        this.productService = productService; // Spring ProductService obyektini controller-ə verəcək
+        this.productService = productService; // Spring ProductService obyektini özü verir
     }
 //===================================================
 
     @GetMapping                              // GET /products
-    public List<ProductResponseDTO> getAll() {  // DIQQET ProductResponseDTO tipinde toplayiriq productlari. cunki client-a DTO informasiyasi besdi
+    public List<ProductResponseDTO> getAll() {  // client-ə entity yox, DTO gedir
         return productService.getAllProducts();
     }
 
     @GetMapping("/{id}")                      // GET /products/1
-    public ProductResponseDTO getById(@PathVariable Long id) { // Burda da get olduguna gore usere DTO data retunr edirik
-        return productService.getProductById(id); // niye DTO? niye getAllProducts kimi oldugu kimi qalmir??
+    public ProductResponseDTO getById(@PathVariable Long id) {
+        return productService.getProductById(id);
     }
 
-
-
-    // Then @Valid in the Controller says: "Spring, when you create/update this Product
-                                 // from the request body, validate it according to its constraints."
-
+    // @Valid: RequestDTO-dakı qaydaları yoxlayır; pozulsa → 400 (bax NOTES.md → 6)
     @PostMapping                             // POST /products
     public ProductResponseDTO create(@Valid @RequestBody ProductRequestDTO request) {
         return productService.createProduct(request);
     }
 
-    /*
-constraint pozulursa:
-@Valid
-↓
-validation failure
-↓
-MethodArgumentNotValidException
-   */
-
-
     @PutMapping("/{id}")                      // PUT /products/1
-    public ProductResponseDTO update(@PathVariable Long id, @Valid @RequestBody ProductRequestDTO request) { // !!!!!
+    public ProductResponseDTO update(@PathVariable Long id, @Valid @RequestBody ProductRequestDTO request) {
         return productService.updateProduct(id, request);
     }
 

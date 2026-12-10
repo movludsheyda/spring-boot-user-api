@@ -1,55 +1,44 @@
 package com.movlud.demo_project;
 
-
-                                    // OFISIANT
-                                    // Controller HTTP qati (SQL yoxdur)
-
 import com.movlud.demo_project.dto.UserRequestDTO;
 import com.movlud.demo_project.dto.UserResponseDTO;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
-@RestController // -> bu class HTTP sorğularına cavab verəcək
-@RequestMapping("/users") // bu controller-in əsas URL-i /"users" olacaq     // base path
+@RestController // Ofisiant: HTTP qatı, SQL yoxdur (bax NOTES.md → 1)
+@RequestMapping("/users") // base path
 
 
 public class UserController {
 
-    private final UserService userService; // -> controller service-i istifadə edecek
+    private final UserService userService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService) { // Spring UserService obyektini özü verir
         this.userService = userService;
-    } // -> Spring UserService obyektini controller-ə verəcək
+    }
 
     //===========================================================
 
     //1----------------------------------------
 
-    @GetMapping     // Get / users
+    @GetMapping     // GET /users
     public List<UserResponseDTO> getAll() {
-        return userService.getAllUsers(); // client-a DTO informasi gondermek isteyirik, data base yox
+        return userService.getAllUsers(); // client-ə entity yox, DTO gedir
     }
 
     @GetMapping("/{id}")
-    public UserResponseDTO getById(@PathVariable Long id) { // extracts value from the URL /users/5 - 5 is path variable
+    public UserResponseDTO getById(@PathVariable Long id) { // /users/5 → id = 5
         return userService.getUserById(id);
     }
-    /*Əvvəl burada sual var idi: "niyə getUserById(id) işləmir?"
-    Səbəb: köhnə getUserById User (entity) qaytarırdı, controller isə UserResponseDTO gözləyir.
-    İndi qayda: Service-də bütün public metodlar DTO qaytarır,
-    entity qaytaran metod private findUserOrThrow-dur və controller onu görmür.
-     */
 
     @PostMapping
-    public UserResponseDTO create(@RequestBody @Valid UserRequestDTO request) {  // @RequestBody+Jackson library:
-                                                  // HTTP request-le gelen JSON data-ni("Ali") >>>
-                                                  // Java object-e (burada User obj) convert edir
-        return userService.createUser(request); // niye xeta verir??
+    public UserResponseDTO create(@RequestBody @Valid UserRequestDTO request) { // @RequestBody: JSON → Java obyekti (Jackson)
+        return userService.createUser(request);
     }
 //--------------------------------------------------------------
     @PutMapping("/{id}")
-    public UserResponseDTO update(@PathVariable Long id, @Valid @RequestBody UserRequestDTO request) { // value ve jason data
+    public UserResponseDTO update(@PathVariable Long id, @Valid @RequestBody UserRequestDTO request) { // id URL-dən, data body-dən
         return userService.updateUser(id, request);
     }
 

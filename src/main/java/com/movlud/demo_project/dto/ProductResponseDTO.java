@@ -16,7 +16,6 @@ public class ProductResponseDTO {
     private String name;
     private Double price;
 
-    private String categoryName;  // Diqqet String categoryName, Category categoryName deyil ve ya Category category deyil
-    // Product classda Category category-dir ve object inject olunur
+    private String categoryName;  // obyekt (Category) yox, yalnız ad: sonsuz loop olmasın (bax NOTES.md → 4)
 
 }

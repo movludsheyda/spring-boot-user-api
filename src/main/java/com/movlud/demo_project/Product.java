@@ -24,11 +24,7 @@ public class Product {
     private Double price;
 
     @ManyToOne
-    @JoinColumn(name = "category_id") // DB-de products table-da foreign key var, o column-un adini gosterir
-    private Category category; // look at category class
-
-    // relationshipin OWINING SIDE-i - DB-deki FK-ni idare edir
-    //FK hansı tərəfdədirsə, çox vaxt owning side həmin tərəf olur.
-    //Owning side” o demək deyil ki, Product Category-nin sahibidir. Bu yalnız JPA relationship mapping terminidir.
+    @JoinColumn(name = "category_id") // products cədvəlindəki FK column-un adı
+    private Category category; // owning side: FK-ni bu tərəf idarə edir (bax NOTES.md → 3)
 
 }
