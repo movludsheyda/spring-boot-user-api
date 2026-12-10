@@ -1,8 +1,5 @@
 package com.movlud.demo_project;
 
-                                      // Database-dəki məlumatı təmsil edir.
-                                     // data sinfidir - istifadecinin nece goruneceyini mueyyen edir
-
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.persistence.GeneratedValue;

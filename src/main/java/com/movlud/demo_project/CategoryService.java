@@ -33,34 +33,25 @@ public class CategoryService {
 
 
     //2----------------------------------------
-    public CategoryResponseDTO getCategoryById (Long id){ // DTO qaytaran (client üçün). Əvvəlki adı: getCategoryDTOById
-        return convertToDTO(findCategoryOrThrow(id)); // data baseden entity objecti alib sonra onu convert edirik
+    public CategoryResponseDTO getCategoryById (Long id){
+        return convertToDTO(findCategoryOrThrow(id));
     }
 
     //3----------------------------------------
     public CategoryResponseDTO createCategory (CategoryRequestDTO request){
-        Category category = new Category(); //  yeni category yaradiriq
-        // applyRequest(category, request);
+        Category category = new Category();
         category.setName(request.getName());
         return convertToDTO(categoryRepository.save(category));
-        // bu hisse copy paste etmek istemirem sabah bir de ozum yazmaga calisacam amma appllyRequest mene hele de aydin deyil
     }
 
-// 4----------------------------------------
+    //4----------------------------------------
     public CategoryResponseDTO updateCategory (Long id, CategoryRequestDTO request) {
-        Category existingCategory = findCategoryOrThrow(id); // bu defe yaratmiriq, movcud category-ni get edirik databaseden
-        existingCategory.setName(request.getName()); // set et
-
-        // ===== NİYƏ save? =====
-        // setName yalnız RAM-dakı Java obyektini dəyişir, DB-yə heç nə yazmır.
-        // Service-də @Transactional yoxdur, ona görə Hibernate dəyişikliyi özü DB-yə yazmır.
-        // save çağırmasaq, dəyişiklik itir.
-        // 🐞 Bug-lı versiya: return convertToDTO(existingCategory);
-        //    Client 200 + "Books" görür, amma DB-də hələ də "Electronics" qalır.
-        //    Növbəti GET /categories/1 yenə "Electronics" qaytarır.
-        return convertToDTO(categoryRepository.save(existingCategory)); // save et
+        Category existingCategory = findCategoryOrThrow(id);
+        existingCategory.setName(request.getName());
+        return convertToDTO(categoryRepository.save(existingCategory)); // save olmasa dəyişiklik itir (bax NOTES.md → 5, save bug)
     }
 
+    //5----------------------------------------
     public void deleteCategory(Long id) {
         findCategoryOrThrow(id);
         categoryRepository.deleteById(id);
@@ -68,7 +59,7 @@ public class CategoryService {
 
     //=========== private köməkçi metodlar (yalnız bu class daxilində) ===========
 
-    private Category findCategoryOrThrow(Long id){ // entity qaytaran (daxili istifadə üçün). Əvvəlki adı: public getCategoryById
+    private Category findCategoryOrThrow(Long id){
         return categoryRepository.findById(id)
                 .orElseThrow(() ->
                 new ResourceNotFoundException ("Category tapilmadi:" + id));
@@ -83,11 +74,4 @@ public class CategoryService {
 
         return dto;
     }
-
-    /*
-    private void applyRequest(Category category, CategoryRequestDTO request){
-        category.setName(request.getName()); // requestle gelen name parametri alib category-e set edirik
-    }
-
-     */
 }

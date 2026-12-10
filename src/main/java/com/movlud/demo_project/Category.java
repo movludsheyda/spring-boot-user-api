@@ -24,9 +24,7 @@ public class Category {
 
     private String name;
 
-    // Category inverse side-dir - relationshipi ozu idare etmir - qarsi terefi gosteerir
-    // category_id column-u Category table-dəki category column ilə map et
-    @OneToMany (mappedBy = "category") // bu category Product class-daki Java field(private Category category) adidir
-                                       // bu relationship-i mən idarə etmirəm, Product class-indakı `category` field-i idarə edir demekdi
+    // inverse side: əlaqəni Product.category field-i idarə edir (bax NOTES.md → 3)
+    @OneToMany (mappedBy = "category") // "category" = Product class-ındakı Java field-in adı
     private List<Product> products;
 }

@@ -23,23 +23,5 @@ public class ProductRequestDTO {
     @Positive(message = "Price must be positive")
     private Double price;
 
-    private Long categoryId; // ?? bizde Product entity-de Long id var. bu odur?
-    /* Xeyr. Bu, Category-nin id-sidir. Məsələn, client belə göndərir:
-       { "name": "Laptop", "price": 1500, "categoryId": 2 }
-
-     Mənası: "Bu product-ı id-si 2 olan kateqoriyaya bağla."
-     Product-ın öz id-si isə request-də ümumiyyətlə yoxdur, onu DB yaradır.
-     */
-
-    // private String categoryName; burda ehiyac yoxdu?
-    /*
-     Request-də lazım deyil, çünki:
-     id unikaldır, ad isə təkrarlana və ya səhv yazıla bilər ("electronics" ilə "Electronics" fərqli sayılar).
-      Service id ilə categoryRepository.findById(...) çağırıb kateqoriyanı tapacaq.
-
-      categoryName isə Response-da var, çünki client-ə oxunaqlı ad göstərmək lazımdır.
-      Qayda belədir: client-dən id gəlir, client-ə ad gedir.
-    */
-
-    // client niye id gonderir ki? category id gonderen client niye userRequest-de user id gondemrir ve ya ele Product id gondermir???
-}// ve umumiyyetle cliente niye id veririk?????
+    private Long categoryId; // Category-nin id-si; client-dən id gəlir, client-ə ad gedir (bax NOTES.md → 4)
+}
