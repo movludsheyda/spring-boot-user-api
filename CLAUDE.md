@@ -2,9 +2,9 @@
 
 ## Layihə
 - Spring Boot 4.0.7, Java 21, Maven (`./mvnw test`), Lombok, PostgreSQL.
-- Hamısı bir paketdədir: `com.movlud.demo_project` (Product, Category, User üçün entity, controller, service, repository). `exception/ResourceNotFoundException` ayrı paketdədir.
+- Əsas paket: `com.movlud.demo_project` (Product, Category, User üçün entity, controller, service, repository). `dto/` və `exception/ResourceNotFoundException` ayrı paketlərdədir.
 - `GlobalExceptionHandler`: 400 (validation) və 404 (ResourceNotFoundException).
-- Product: validation entity üzərindədir, response `ProductDTO`. User və Category üçün RequestDTO və ResponseDTO yazılır.
+- Product, User, Category: hər biri üçün `XRequestDTO` (validation burada) və `XResponseDTO` var.
 
 ## Müəllim rejimi (Movlud ilə işləyəndə)
 - Dil: Azərbaycanca, qısa və strukturlu. Texniki terminlər İngiliscə qala bilər.
@@ -17,6 +17,6 @@
 - Layihə xəritəsini əvvəl ver (fayllar, ardıcıllıq, yoxlama), sonra kodu yaz.
 
 ## Plan
-1. User və Category üçün RequestDTO və ResponseDTO + validation (feature/user-category-dto)
+1. ✅ User və Category üçün RequestDTO və ResponseDTO + validation (feature/user-category-dto)
 2. Logging (feature/logging)
 3. Debugging (debug-practice, merge olunmur)
