@@ -3,12 +3,13 @@ package com.movlud.demo_project;
 import com.movlud.demo_project.dto.CategoryRequestDTO;
 import com.movlud.demo_project.dto.CategoryResponseDTO;
 import com.movlud.demo_project.exception.ResourceNotFoundException;
-import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service
 
 public class CategoryService {
@@ -28,33 +29,41 @@ public class CategoryService {
         for (Category c: categories){
             categoryResponseDTOs.add(convertToDTO(c));
         }
+        log.debug("Found {} categories", categoryResponseDTOs.size());
         return categoryResponseDTOs;
     }
 
 
     //2----------------------------------------
     public CategoryResponseDTO getCategoryById (Long id){
-        return convertToDTO(findCategoryOrThrow(id));
+        Category category = findCategoryOrThrow(id);
+        log.debug("Category found, id={}", id);
+        return convertToDTO(category);
     }
 
     //3----------------------------------------
     public CategoryResponseDTO createCategory (CategoryRequestDTO request){
         Category category = new Category();
         category.setName(request.getName());
-        return convertToDTO(categoryRepository.save(category));
+        Category saved = categoryRepository.save(category);
+        log.info("Category created, id={}", saved.getId());
+        return convertToDTO(saved);
     }
 
     //4----------------------------------------
     public CategoryResponseDTO updateCategory (Long id, CategoryRequestDTO request) {
         Category existingCategory = findCategoryOrThrow(id);
         existingCategory.setName(request.getName());
-        return convertToDTO(categoryRepository.save(existingCategory)); // save olmasa dəyişiklik itir (bax NOTES.md → 5, save bug)
+        Category saved = categoryRepository.save(existingCategory); // save olmasa dəyişiklik itir (bax NOTES.md → 5, save bug)
+        log.info("Category updated, id={}", id);
+        return convertToDTO(saved);
     }
 
     //5----------------------------------------
     public void deleteCategory(Long id) {
         findCategoryOrThrow(id);
         categoryRepository.deleteById(id);
+        log.info("Category deleted, id={}", id);
     }
 
     //=========== private köməkçi metodlar (yalnız bu class daxilində) ===========

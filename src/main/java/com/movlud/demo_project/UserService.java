@@ -3,11 +3,13 @@ package com.movlud.demo_project;
 import com.movlud.demo_project.dto.UserRequestDTO;
 import com.movlud.demo_project.dto.UserResponseDTO;
 import com.movlud.demo_project.exception.ResourceNotFoundException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service // Mətbəx: əsl iş buradadır (bax NOTES.md → 1)
 
 public class UserService {
@@ -30,12 +32,14 @@ public class UserService {
         for (User u: users){
             usersRepsonseDTO.add(convertToDTO(u));
         }
+        log.debug("Found {} users", usersRepsonseDTO.size());
         return usersRepsonseDTO;
     }
 
     //2----------------------------------------
     public UserResponseDTO getUserById(Long id) {
         User user = findUserOrThrow(id);
+        log.debug("User found, id={}", id);
         return convertToDTO(user);
     }
 
@@ -44,20 +48,25 @@ public class UserService {
     public UserResponseDTO createUser (UserRequestDTO userRequest){
         User user = new User();
         applyRequest(user, userRequest);
-        return convertToDTO(userRepository.save(user));
+        User saved = userRepository.save(user);
+        log.info("User created, id={}", saved.getId());
+        return convertToDTO(saved);
     }
 
     //4----------------------------------------
     public UserResponseDTO updateUser(Long id, UserRequestDTO userRequest) {
         User existing = findUserOrThrow(id);
         applyRequest(existing, userRequest);
-        return convertToDTO(userRepository.save(existing));
+        User saved = userRepository.save(existing);
+        log.info("User updated, id={}", id);
+        return convertToDTO(saved);
     }
 
     //5----------------------------------------
     public void deleteUser(Long id) {
         findUserOrThrow(id);
         userRepository.deleteById(id);
+        log.info("User deleted, id={}", id);
     }
 
     //=========== private köməkçi metodlar (yalnız bu class daxilində) ===========
