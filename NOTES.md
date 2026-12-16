@@ -13,6 +13,8 @@
 7. [Testlər](#7-testlər)
 8. [Sual–Cavab](#8-sualcavab)
 9. [Açıq bug-lar və TODO](#9-açıq-bug-lar-və-todo)
+10. [Logging](#10-logging)
+11. [Layihə faylları: nə nədir](#11-layihə-faylları-nə-nədir)
 
 ---
 
@@ -51,7 +53,7 @@ Client
 | Response DTO | `ProductResponseDTO` | `UserResponseDTO` | `CategoryResponseDTO` |
 | Test | `ProductServiceTest`, `ProductControllerTest` | — | `CategoryServiceTest` |
 
-Ortaq: `GlobalExceptionHandler` (400, 404), `exception/ResourceNotFoundException`.
+Ortaq: `GlobalExceptionHandler` (400, 404, 500), `exception/ResourceNotFoundException`.
 
 ---
 
@@ -240,6 +242,59 @@ Client səhv JSON göndərir
   → handleValidationException(ex) → HTTP 400 + {field: message}
 ```
 
+### `@Valid` uğursuz olanda: `throw` sətri haradadır?
+
+Annotasiyalar (`@NotBlank`...) özləri heç nə yoxlamır, sadəcə **etiketdir** (stiker). Yoxlamanı **Validator** (Hibernate Validator) edir. `throw`-u isə **Spring özü** öz kodunun içində yazır, sən onu görmürsən.
+
+Nümunə: `POST /products` + `{"name": "", "price": 10}`
+```
+1. Tomcat → DispatcherServlet: "POST /products → ProductController.create"
+2. Spring metodu çağırmazdan ƏVVƏL parametri hazırlayır:
+   a) @RequestBody → Jackson JSON-u ProductRequestDTO obyektinə çevirir
+   b) @Valid → Validator etiketləri oxuyur: name @NotBlank, "" → SƏHV
+      (bütün sahələri yoxlayır, birinci səhvdə dayanmır)
+   c) Səhv var → Spring: throw new MethodArgumentNotValidException(...)
+3. create() metodunun içi HEÇ VAXT işləmir → Service, repository, DB-yə toxunulmur
+4. DispatcherServlet: "bu tip üçün @ExceptionHandler varmı?" → handleValidationException → 400
+```
+
+| | Uğurlu yol | Uğursuz yol |
+|---|---|---|
+| Axın | Request → DTO → @Valid ✅ → Service → save → DB → ResponseDTO → 200 | Request → DTO → @Valid ❌ → **Spring throw edir** → Handler → 400 |
+| `throw`-u kim yazır | `findProductOrThrow`: **sən** | Spring-in öz kodu: **görünmür** |
+
+### `ResponseEntity<T>` və generics
+
+**Generics** (`<...>`) qutunun etiketidir: "içində nə var?" `List<Product>` = içində Product-lar olan siyahı.
+**`ResponseEntity<T>`** = HTTP cavabının özü (**status + headers + body**), `T` body-nin tipidir.
+
+| Yazılış | Body | Nümunə |
+|---|---|---|
+| `ResponseEntity<String>` | sadə mətn | `"Product not found"` |
+| `ResponseEntity<ProductResponseDTO>` | bir məhsul | `{"id":402,...}` |
+| `ResponseEntity<List<ProductResponseDTO>>` | siyahı | `[{...},{...}]` |
+| `ResponseEntity<Map<String, String>>` | açar → mətn | `{"name":"cannot be blank"}` |
+| `ResponseEntity<Void>` | body yoxdur | delete → 204 |
+| `ResponseEntity<?>` | **istənilən tip** (wildcard), compiler yoxlamır | tip məlumdursa, dəqiq tipi yaz |
+
+`Map<String, String>` vs `Map<String, Object>`: dəyərin tipi. 404 handler-də `404` rəqəmdir, `"Not Found"` mətndir → hər ikisini saxlayan `Object`.
+
+### `getBindingResult`, `getFieldErrors`... haradan gəlir?
+
+Spring class-larının metodlarıdır. Əzbərləmə, **zənciri** başa düş:
+```
+ex                          MethodArgumentNotValidException: "şikayət vərəqi"
+ └─ .getBindingResult()     BindingResult: "yoxlama hesabatı"
+     └─ .getFieldErrors()   List<FieldError>: "səhv olan sahələrin siyahısı"
+         └─ hər FieldError:
+              .getField()           → "name"                          (hansı sahə)
+              .getDefaultMessage()  → "Product name cannot be blank"  (DTO-dakı message=)
+              .getRejectedValue()   → ""                              (client nə göndərib)
+```
+- `for (FieldError error : ...)`: `getFieldErrors()` `List<FieldError>` qaytarır, `for` dəyişəni elementin tipində olmalıdır (`for (Product p : products)` kimi).
+- `ResponseEntity.badRequest().body(errors)`: sifariş kimi: "status 400 olsun" → "içinə bunu qoy". Eynisi: `.status(400).body(...)`. Digəri: `ResponseEntity.ok(x)` → 200.
+- 🔍 IntelliJ: metodun adına **Cmd + klik** → Spring-in kodu açılır, nə qaytardığını görürsən. **F1** → qısa sənəd. `ex.` yazıb gözlə → bütün metodlar tipləri ilə.
+
 | Annotasiya | Yoxlayır |
 |---|---|
 | `@NotBlank` | null, "" və "   " ola bilməz |
@@ -251,13 +306,23 @@ Client səhv JSON göndərir
 - `@Valid` **yalnız Controller-də** işləyir (`@Valid @RequestBody ...`).
 - Validation annotasiyaları **RequestDTO**-da olur, entity-də yox.
 
-| Status | Nə vaxt | Kim |
-|---|---|---|
-| **400** | Validation xətası | `MethodArgumentNotValidException` → `GlobalExceptionHandler` |
-| **404** | Obyekt tapılmadı | `ResourceNotFoundException` → `GlobalExceptionHandler` |
-| **500** | Tutulmayan xəta (məs. adi `RuntimeException`) | Spring default |
+### `GlobalExceptionHandler`: 5 handler
 
-`@RestControllerAdvice`: "bu class bütün REST controller-lərdən gələn exception-ları tutur".
+🍽️ Restoranın **şikayət masası**. Hər işçi yalnız öz növ problemi ilə məşğul olur. Spring həmişə **ən dəqiq** handler-i seçir, `Exception.class` sonuncu seçimdir.
+
+| # | Exception | Nə vaxt | Status | Log |
+|---|---|---|---|---|
+| 1 | `MethodArgumentNotValidException` | `@Valid` pozulub (boş ad, mənfi qiymət) | **400** | WARN |
+| 2 | `ResourceNotFoundException` (bizim) | **obyekt** yoxdur: `/products/99999` | **404** | WARN |
+| 3 | `MethodArgumentTypeMismatchException`, `HttpMessageNotReadableException` | id rəqəm deyil (`/products/abc`), səhv JSON | **400** | WARN |
+| 4 | `NoResourceFoundException` (Spring-in) | **URL** yoxdur: `/prodcts` | **404** | WARN |
+| 5 | `Exception` (hamısının atası) | gözlənilməz xəta = **bizim bug** | **500** | ERROR + stack trace |
+
+- `@RestControllerAdvice`: "bu class bütün REST controller-lərdən gələn exception-ları tutur".
+- ⚠️ `ResourceNotFoundException` (bizim, obyekt yoxdur) ≠ `NoResourceFoundException` (Spring-in, URL yoxdur).
+- 500-də client-ə yalnız `"Something went wrong"` gedir. Daxili mesaj (class adları, SQL) hücumçuya məlumat verə bilər, ona görə yalnız log-a yazılır. 404-də `ex.getMessage()` client-ə gedir, çünki o mətni **biz özümüz** yazmışıq.
+- **Yadda saxla (müsahibə):** "`Exception.class` handler hər şeyi tutur, Spring-in öz 400/404 xətalarını da. Ona görə onlar üçün ayrıca handler lazımdır (3 və 4). Daha tam həll: `extends ResponseEntityExceptionHandler`."
+- Test (2026-12-15): #3 əlavə olunmazdan əvvəl `/products/abc` → **500 + ERROR** qaytarırdı, halbuki səhv client-in idi.
 
 ---
 
@@ -459,6 +524,216 @@ Bax [applyRequest vs set/get](#applyrequest-vs-setget). CategoryService və Prod
 | ✅ 1 | `createProduct`/`updateProduct` **`categoryId`-ni nəzərə almırdı**. `applyRequest` set/get-ə çevriləndə (commit 9f31ddf) category hissəsi itmişdi | `ProductService` | Düzəldildi (`fix/product-category`): TDD ilə əvvəl 🔴 test, sonra `findCategoryOrThrow` + `setCategoryFromRequest`. `categoryId` yoxdursa kateqoriyasız, var amma DB-də yoxdursa 404 |
 | 2 | Product `@GeneratedValue` strategiyasızdır (id-lər 50-lik bloklarla) | `Product` | İstəyə görə `IDENTITY` |
 | ✅ 3 | `HelloController` artıq lazım deyil | `HelloController` | Silindi (PR #3) |
-| 4 | İstifadə olunmayan `import jakarta.validation.Valid` | `CategoryService` | Ctrl+Option+O (Optimize imports) |
-| 5 | Password sahəsi (yalnız RequestDTO-da, BCrypt) | `User` | `feature/user-password` |
+| ✅ 4 | İstifadə olunmayan `import jakarta.validation.Valid` | `CategoryService` | Silindi (`feature/logging`). Qısayol: Ctrl+Option+O (Optimize imports) |
+| 5 | Password sahəsi (yalnız RequestDTO-da, BCrypt). Log-a heç vaxt düşməməlidir (bax [10](#10-logging)) | `User` | `feature/user-password` |
 | 6 | README yoxdur | kök qovluq | CV versiyası ilə birlikdə |
+| 7 | **N+1 problemi**: `GET /products` → 1 select products + **hər** product üçün ayrıca select categories. N product = 1+N sorğu (müsahibə sualı) | `ProductService.getAllProducts` | Sonra: `JOIN FETCH` və ya `@EntityGraph` |
+| 8 | `GlobalExceptionHandler`-də 4 handler-də eyni `Map` qurma kodu təkrarlanır | `GlobalExceptionHandler` | `private` köməkçi metod: `buildError(status, error, message)` |
+
+---
+
+## 10. Logging
+
+### Nədir, niyə lazımdır?
+
+Proqram işləyərkən baş verənləri qeyd etmək: **vaxt + səviyyə + class + mesaj**. Production-da debugger qoşmaq olmur, gecə xəta olanda nə baş verdiyini bilməyin yeganə yolu log-lardır.
+
+| | `System.out.println` | Logger (SLF4J) |
+|---|---|---|
+| Səviyyə | yoxdur | TRACE, DEBUG, INFO, WARN, ERROR |
+| Söndürmək | kodu silmək lazımdır | `application.properties`-də bir sətir |
+| Vaxt, thread, class | yoxdur | avtomatik |
+| Hara yazılır | yalnız konsol | konsol + fayl + monitoring |
+| Exception | yalnız mesaj | `log.error("...", ex)` → bütün stack trace |
+
+- **SLF4J** = interfeys (kodda ona müraciət edirik). **Logback** = logları əslində yazan kitabxana. İkisi də `spring-boot-starter-web`-də var, dependency lazım deyil.
+- Logging-dəki `DEBUG` (log səviyyəsi, kodda `log.debug`) ≠ debugging (IntelliJ-də breakpoint ilə kodu izləmək). Ortaq olan yalnız sözdür.
+
+### Log sətrinin anatomiyası
+
+```
+2026-12-14T12:38:11.315+04:00  INFO 46015 --- [nio-8080-exec-2] c.m.demo_project.ProductService : Product created, id=402
+```
+| Hissə | Mənası |
+|---|---|
+| `2026-12-14T12:38:11.315+04:00` | vaxt (millisaniyəyə qədər) + saat qurşağı |
+| `INFO` | səviyyə |
+| `46015` | PID (prosesin nömrəsi) |
+| `[nio-8080-exec-2]` | thread: `exec-N` = request-i emal edən thread; `restartedMain` = başlanğıc (DevTools) |
+| `c.m.demo_project.ProductService` | logger = class adı, paketlər qısaldılır (`o.s` = `org.springframework`) |
+| `Product created, id=402` | mesaj (`log.info(...)` ilə yazdığımız) |
+
+`show-sql=true` ilə gələn `Hibernate: select ...` sətrində bunların heç biri yox idi, çünki onu `System.out` yazırdı.
+
+### `@Slf4j`
+
+Lombok annotasiyası. Compile zamanı class-a bu sətri əlavə edir:
+```java
+private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ProductService.class);
+```
+- `static final`: class-ın bütün obyektləri bir logger işlədir, dəyişmir.
+- `ProductService.class`: konsolda logger hissəsində class adı görünsün.
+- Import: `lombok.extern.slf4j.Slf4j` (annotasiya Lombok-dan, `log` SLF4J-dən). `java.util.logging` YOX.
+- Əlavə olunub: `ProductService`, `CategoryService`, `UserService`, `GlobalExceptionHandler`. **Controller-lərdə log yoxdur**: service-dəki kifayətdir, əks halda eyni hadisə iki dəfə yazılar.
+
+### Səviyyələr: hansı nə vaxt?
+
+Özünə sual ver: **"Bu sətri production-da hər gün görmək istəyərəmmi?"**
+
+| Sual | Səviyyə | Bizdə |
+|---|---|---|
+| DB-də nəsə **dəyişdi**? | **INFO** | create, update, delete |
+| Sadəcə **oxundu** / daxili addım? | **DEBUG** | getAll (`Found {} products`), getById |
+| Problem var, amma idarə olunub (client-in səhvi)? | **WARN** | 400, 404 |
+| Gözlənilməz, düzəltmək lazımdır (bizim bug)? | **ERROR** | 500 |
+
+- 🧸 INFO = qəzetin **başlığı** (hamı üçün). DEBUG = developer-in **qaralama qeydləri** (problem axtaranda).
+- GET gündə minlərlə dəfə çağırılır. INFO olsa, vacib sətirlər onların içində itər.
+
+### Səviyyə = filtr
+
+```
+TRACE < DEBUG < INFO < WARN < ERROR
+```
+`logging.level...=INFO` → "INFO və **yuxarı** keçsin". `log.debug` INFO-dan aşağıdır → görünmür. `=DEBUG` → DEBUG da görünür.
+**Kodu dəyişmədən**, bir ayarla log-ların miqdarını idarə etmək — `println`-dan əsas üstünlük budur.
+Real həyat: prod-da INFO → müştəri şikayət edir → həmin paket üçün müvəqqəti DEBUG → problem tapılır → yenidən INFO.
+
+### `{}` yer tutucusu
+
+```java
+log.info("Product deleted, id={}", id);   // id = 5 → "Product deleted, id=5"
+log.info("Product {} moved to category {}", productId, categoryId);   // sıra ilə
+```
+- `id=` adi mətndir (oxuyan bilsin rəqəm nədir), `{}` = "bura dəyəri qoy".
+- Niyə `"id=" + id` yox? `+` ilə mətn **həmişə** qurulur, səviyyə söndürülsə belə. `{}` ilə yalnız sətir çap olunanda.
+- `size()` = siyahıda **neçə element** var (məhsulun ölçüsü yox).
+
+### `log.error("Unexpected error", ex)`: niyə `{}` yoxdur? (müsahibə sualı)
+
+Exception `{}` olmadan, **son arqument** kimi verilir. SLF4J onu `Throwable` kimi tanıyır və **bütün stack trace**-i çap edir (hansı fayl, hansı sətir). `{}` ilə versən, adi mətn kimi çap oluna bilər: yalnız mesaj, "harada" itə bilər.
+
+> 🇬🇧 "Because I pass the exception as the last argument, without a placeholder. SLF4J then treats it as a Throwable and logs the full stack trace. With `{}` it could be printed as plain text, only the message, without the stack trace. If I also need a value, I combine both: `log.error("Failed for id={}", id, ex)`."
+
+**Stack trace necə oxunur:** ilk `at` sətri = xətanın **baş verdiyi yer** (məs. `ProductService.java:103`, `convertToDTO`). Aşağıdakılar = ora necə gəlinib (Controller → `getProductById` → `convertToDTO`).
+
+### Log harada yazılır?
+
+| Log növü | Harada | Niyə |
+|---|---|---|
+| Uğur (create, update, delete) | iş görüləndən **sonra**, `return`-dən **əvvəl** | `findXOrThrow` exception atsa, log-a çatmır → yalan "deleted" yazılmır. `return`-dən sonra yazılan sətir isə heç vaxt işləmir (`unreachable statement`) |
+| Handler 400 | `for`-dan sonra | log `errors`-u yazır, əvvəl map dolmalıdır |
+| Handler 500 | **ən əvvəl** | hadisə artıq baş verib: "əvvəl qeyd et, sonra müştəriyə cavab ver" |
+
+### create/update: sətri `saved` ilə parçalamaq
+
+Köhnə sətir 3 işi birdən görürdü: save → çevir → return. Log-u save ilə çevirmə **arasına** qoymaq üçün parçaladıq. Məntiq dəyişmir.
+
+| Əvvəl (1 sətir) | Sonra (3 sətir) |
+|---|---|
+| `return convertToDTO(productRepository.save(product));` | `Product saved = productRepository.save(product);` |
+| | `log.info("Product created, id={}", saved.getId());` |
+| | `return convertToDTO(saved);` |
+
+- Niyə `saved.getId()`, `product.getId()` yox? `save`-dən **əvvəl** id `null`-dır. Sonra Hibernate çox vaxt eyni obyektə də yazır, amma qayda: **`save()`-in qaytardığı obyekti işlət**.
+- Unit testdə `id=null` görünə bilər: `thenAnswer` gələn obyekti qaytarır, DB yoxdur, id verən yoxdur. Bu bug deyil.
+- Eyni dəyişiklik: `updateProduct`, `createCategory`, `updateCategory`, `createUser`, `updateUser`. `getCategoryById` da `category` dəyişəni ilə parçalandı.
+
+### Log-a id yaz, obyekt yazma (müsahibə qaydası)
+
+| Nə loglanır | Lombok | Konsolda |
+|---|---|---|
+| `userRequest` (DTO) | `@Data` → `toString()` bütün sahələri çap edir | `UserRequestDTO(name=Aysel, email=aysel@mail.com)` ⚠️ **email sızır** (sonra parol da!) |
+| `user` (entity) | yalnız `@Getter/@Setter`, `toString()` yoxdur | `User@1a2b3c` — faydasız |
+| `saved.getId()` | — | `id=12` ✅ |
+
+Parol, email, telefon, kart nömrəsi heç vaxt log-a düşməməlidir. Yoxlama: Cmd+Shift+F → **`log.`** (nöqtə ilə) + **File mask `*.java`** → hər sətirdə vergüldən sonrakına bax: "bu dəyər bir insan haqqında nəsə deyirmi?"
+
+### `application.properties`
+
+```properties
+logging.level.com.movlud.demo_project=DEBUG
+logging.level.org.hibernate.SQL=DEBUG
+logging.file.name=logs/demo-project.log
+logging.logback.rollingpolicy.max-file-size=10MB
+logging.logback.rollingpolicy.max-history=7
+spring.jpa.open-in-view=false
+```
+| Sətir | Nə edir |
+|---|---|
+| `logging.level.com.movlud.demo_project=DEBUG` | **Yalnız bizim paketdə** DEBUG və yuxarı. Spring-in öz paketləri INFO qalır (əks halda minlərlə sətir) |
+| `logging.level.org.hibernate.SQL=DEBUG` | SQL-i logger ilə yazır (vaxt, səviyyə, fayla da). `spring.jpa.show-sql=true` silindi (o `System.out` idi). `format_sql=true` qalır → SQL başlıq sətrindən sonrakı sətirlərdə səliqəli gəlir |
+| `logging.file.name` | Konsoldan **əlavə** fayla da yazır. Konsol tətbiq dayananda təmizlənir, fayl qalır. Real serverdə log fayldan oxunur |
+| `max-file-size=10MB` | **Rolling**: fayl 10 MB olanda arxivə keçir, yenisi başlayır (disk dolmasın) |
+| `max-history=7` | Son 7 günün arxivi saxlanılır, qalanı silinir |
+| `spring.jpa.open-in-view=false` | **OSIV**: default olaraq DB bağlantısı request-in sonuna qədər (JSON yazılanda da) açıq qalır → bağlantılar tükənə bilər, gizli SQL sorğuları gedə bilər. Bizdə təhlükəsizdir: `Product.category` (`@ManyToOne`) dərhal yüklənir, `Category.products` DTO-da yoxdur. Başlanğıcdakı WARN yox oldu |
+
+- `.gitignore`-a `logs/` əlavə olundu (⚠️ `logs/.` nöqtə ilə işləmir).
+- Property adlarını heç kim əzbər bilmir: **anlayışı** bilirsən ("paket üçün səviyyə dəyişmək olar"), dəqiq adı sənəddən/AI-dan götürürsən. IntelliJ **CE**-də `application.properties` üçün avtomatik tamamlama yoxdur (Ultimate funksiyasıdır). Mac-də `Ctrl+Space` klaviatura dilini dəyişir → menyu: Code → Code Completion → Basic.
+
+### dev / test / prod
+
+| Mühit | Harada | Kim | Log səviyyəsi |
+|---|---|---|---|
+| **dev** | developer-in kompüteri (bizim layihə) | sən | DEBUG |
+| **test / staging** | test serveri | testerlər | DEBUG və ya INFO |
+| **prod** | real server | müştərilər | INFO və ya WARN |
+
+Real layihədə hər mühitə ayrıca fayl: `application-dev.properties`, `application-prod.properties` (Spring **profile**). Bilmək kifayətdir.
+
+### Müsahibə sualları (5)
+
+| Sual | Qısa cavab |
+|---|---|
+| Niyə `println` yox, logger? | Səviyyə, kodu dəyişmədən söndürmək, vaxt/thread/class, fayla yazmaq, stack trace |
+| SLF4J vs Logback? | SLF4J = interfeys (fasad), Logback = implementasiya. Kod yalnız SLF4J-ni tanıyır, implementasiyanı dəyişmək olar |
+| Səviyyələr? | TRACE < DEBUG < INFO < WARN < ERROR; filtr kimi işləyir |
+| Niyə `{}`? | Mətn yalnız çap olunanda qurulur + oxunaqlı |
+| Exception necə loglanır? | `log.error("msg", ex)`: son arqument, `{}` yox → stack trace. **Bir yerdə** loglanır (handler-də), service-də `throw` edəndə yox |
+
+---
+
+## 11. Layihə faylları: nə nədir
+
+| Nə | Bir cümlə ilə | 🧸 |
+|---|---|---|
+| **Maven** | Layihəni qurur: kitabxanaları yükləyir, compile edir, testləri işlədir, `.jar` yaradır | inşaat podratçısı |
+| **`pom.xml`** | Maven-in **resepti**: layihənin adı, Java versiyası, dependency-lər | alış-veriş siyahısı + resept |
+| **`mvnw`** / **`mvnw.cmd`** | **Maven Wrapper** (Mac/Linux / Windows): Maven quraşdırılmasa belə düzgün versiyanı özü yükləyib işlədir. Ona görə `./mvnw` yazırıq | özünlə gətirdiyin alət çantası |
+| **`.mvn/`** | Wrapper-in ayarları (hansı Maven versiyası) | çantanın içindəki təlimat |
+| **`target/`** | Maven-in **nəticə** qovluğu: `.class`, test hesabatları, `.jar`. Hər build-də yenidən yaranır | sobadan çıxan çörək |
+| **`.gitignore`** | Git-ə: "bunları izləmə, GitHub-a göndərmə" (`target/`, `logs/`, `.idea/`) | "toxunma" yazısı |
+| **`src/main`** / **`src/test`** | əsas kod / test kodu (test `.jar`-a düşmür) | |
+| **`application.properties`** | tətbiqin ayarları: DB, port, log səviyyəsi | idarə paneli |
+| **Real server (production)** | həqiqi istifadəçilər üçün işləyən kompüter (adətən bulud). IntelliJ yox, konsola baxan yox, yalnız log faylları | restoranın özü (sənin Mac-in ev mətbəxidir) |
+
+### Build, Run, compile, test
+
+| Nə | Nə edir | Nə vaxt |
+|---|---|---|
+| **Build Project** (IntelliJ, `Fn+Cmd+F9` / Build menyusu) | yalnız compile: `.java` → `.class`, işə salmır | kod səhvsizdirmi? |
+| **Run** (`Ctrl+R`) | build + **işə salır** (Tomcat 8080) | Postman ilə yoxlamaq |
+| `./mvnw compile` | Build ilə eyni, amma Maven ilə, terminalda | IntelliJ olmadan (server, CI) |
+| `./mvnw test` | compile + testləri compile + **bütün testləri işlədir** | commit-dən əvvəl |
+
+Maven zənciri: `compile → test → package`. Hər addım özündən əvvəlkiləri də edir.
+
+### Niyə `target/`-i commit etmirik? (müsahibə sualı)
+
+| Səbəb | İzah |
+|---|---|
+| Təkrardır | `.java` artıq git-dədir, `.class` eyni məlumatın ikinci nüsxəsidir |
+| Böyük, binary | git fərqi göstərə bilmir, repo şişir |
+| Hər kompüterdə fərqli | hər build-dən sonra **merge conflict** |
+| Köhnəlir | build etməyi unutsan, kodla uyğun gəlməyən `.class` qalır |
+
+🧸 Resepti dəftərdə saxlayırsan, çörəyi yox. Lazım olanda resept üzrə yenisini bişirirsən. `logs/` da eyni səbəbdən commit olunmur.
+
+> 🇬🇧 "`target` contains generated files: compiled classes, test reports and the jar. They can always be rebuilt from source with Maven, so we keep only the source in git and add `target/` to `.gitignore`."
+
+### `gh` və `brew`
+
+| | Nədir |
+|---|---|
+| **brew** (Homebrew) | Mac üçün paket meneceri: proqramları terminaldan quraşdırır (`brew install gh`) |
+| **gh** (GitHub CLI) | GitHub **saytının** işlərini terminaldan: `gh pr create`, `gh pr merge`. `git` isə kompüterdəki repo ilə işləyir (commit, branch, push) |

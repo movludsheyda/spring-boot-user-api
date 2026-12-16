@@ -3,11 +3,13 @@ package com.movlud.demo_project;
 import com.movlud.demo_project.dto.ProductRequestDTO;
 import com.movlud.demo_project.dto.ProductResponseDTO;
 import com.movlud.demo_project.exception.ResourceNotFoundException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service
 
 public class ProductService {
@@ -31,12 +33,14 @@ public class ProductService {
         for (Product p : products){
            productResponseDTOs.add(convertToDTO(p));
         }
+        log.debug("Found {} products", productResponseDTOs.size()); // siyahıda 3 product varsa → 3
         return productResponseDTOs;
     }
 
     //2----------------------------------------
     public ProductResponseDTO getProductById(Long id) { // DTO qaytarır (client üçün)
         Product product = findProductOrThrow(id); // findById() or throw
+        log.debug("Product found, id={}", id);
         return convertToDTO(product);
     }
     // getAllProducts-dan fərqi: list yox, bir product; id yoxdursa throw
@@ -47,7 +51,9 @@ public class ProductService {
         product.setName(request.getName());
         product.setPrice(request.getPrice());
         setCategoryFromRequest(product, request.getCategoryId()); // categoryId → Category (bax NOTES.md → 9, bug 1)
-        return convertToDTO(productRepository.save(product));
+        Product saved = productRepository.save(product);
+        log.info("Product created, id={}", saved.getId()); // id hazir yoxdu, get ile cagiririq
+        return convertToDTO(saved);
     }
 
     //4----------------------------------------
@@ -56,7 +62,10 @@ public class ProductService {
         existing.setName(request.getName());
         existing.setPrice(request.getPrice());
         setCategoryFromRequest(existing, request.getCategoryId());
-        return convertToDTO(productRepository.save(existing));
+
+        Product saved = productRepository.save(existing);
+        log.info("Product updated, id={}", saved.getId());
+        return convertToDTO(saved);
     }
     // create-den ferqi tekce request alib NEW etmir. request ve id alib findById ile basada axtarir.
 
@@ -64,6 +73,7 @@ public class ProductService {
     public void deleteProduct(Long id) {
         findProductOrThrow(id); // var? yoxdursa → 404, aşağı sətrə çatmır (bax NOTES.md → 7, iki delete testi)
         productRepository.deleteById(id); // var oldugu halda bu setire kecir ve delete edir
+        log.info("Product deleted, id={}", id);
     }
 
 
