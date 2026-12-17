@@ -21,3 +21,6 @@
 1. ✅ User və Category üçün RequestDTO və ResponseDTO + validation (feature/user-category-dto)
 2. ✅ Logging (feature/logging)
 3. ✅ Debugging (debug-practice, merge olunmur; D10–D11 edilmədi → NOTES.md 12)
+4. ⏳ Layihəni sətir-sətir oxumaq: Entity → Repository → DTO → Service → Controller → Handler → testlər. Sonda 3–5 dəq pitch
+5. CV-dən əvvəl: 🔴 README, UserServiceTest, POST → 201, təmiz nüsxə; 🟡 password + BCrypt, Swagger
+6. Sonra: müsahibə simulyasiyası → senior role-play → 2-ci layihə (sıra hələ təsdiqlənməyib)
