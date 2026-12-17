@@ -15,6 +15,7 @@
 9. [Açıq bug-lar və TODO](#9-açıq-bug-lar-və-todo)
 10. [Logging](#10-logging)
 11. [Layihə faylları: nə nədir](#11-layihə-faylları-nə-nədir)
+12. [Debugging](#12-debugging)
 
 ---
 
@@ -529,6 +530,7 @@ Bax [applyRequest vs set/get](#applyrequest-vs-setget). CategoryService və Prod
 | 6 | README yoxdur | kök qovluq | CV versiyası ilə birlikdə |
 | 7 | **N+1 problemi**: `GET /products` → 1 select products + **hər** product üçün ayrıca select categories. N product = 1+N sorğu (müsahibə sualı) | `ProductService.getAllProducts` | Sonra: `JOIN FETCH` və ya `@EntityGraph` |
 | 8 | `GlobalExceptionHandler`-də 4 handler-də eyni `Map` qurma kodu təkrarlanır | `GlobalExceptionHandler` | `private` köməkçi metod: `buildError(status, error, message)` |
+| 9 | `POST /products` **201 yox, 200** qaytarır (yeni resurs yaradılanda `201 Created` standartdır). Debugging D2-də görüldü | `ProductController.create` (Category/User-ı da yoxla) | `@ResponseStatus(HttpStatus.CREATED)` |
 
 ---
 
@@ -737,3 +739,156 @@ Maven zənciri: `compile → test → package`. Hər addım özündən əvvəlki
 |---|---|
 | **brew** (Homebrew) | Mac üçün paket meneceri: proqramları terminaldan quraşdırır (`brew install gh`) |
 | **gh** (GitHub CLI) | GitHub **saytının** işlərini terminaldan: `gh pr create`, `gh pr merge`. `git` isə kompüterdəki repo ilə işləyir (commit, branch, push) |
+
+---
+
+## 12. Debugging
+
+### Nədir, niyə lazımdır?
+
+| | Log | Debugger |
+|---|---|---|
+| Harada işləyir | prod-da da | yalnız local (IntelliJ) |
+| Nə göstərir | yalnız yazdığın sətirləri | istənilən anda **hər** dəyişəni |
+| Kodu dəyişmək lazımdır? | bəli, `log.xxx` yazmalısan | yox, breakpoint kifayətdir |
+| Nə vaxt | prod xətası, keçmişdə nə baş verib | local-da təkrarlana bilən bug |
+
+- **200 hələ düzgün nəticə demək deyil.** 200 yalnız "xəta atılmadı" deməkdir. Cavabda `price: null` ola bilər. Debugger dəyərin **harada** itdiyini göstərir.
+- 🧸 Bağlama izləmə: bağlama hər məntəqədə skan olunur (anbar → yol → poçt). Breakpoint-ləri də mərhələ keçidlərinə qoyuruq: request gəldi → DB-yə yazıldı → DTO-ya çevrildi. Hansı məntəqədə itibsə, problem oradadır.
+- Debugger yalnız **göstərir**, faylda heç nəyi dəyişmir. F2 (Set Value) dəyəri yalnız yaddaşda dəyişir.
+
+### Qısayollar (Mac)
+
+| Qısayol | Nə edir |
+|---|---|
+| ⌃D | Debug rejimində işə salır (⌃R = Run, breakpoint-də dayanmır) |
+| ⌘F8 | breakpoint qoyur / silir (sətir nömrəsinin yanına klik də olar) |
+| ⇧⌘F8 | bütün breakpoint-lər: silmək, şərt qoymaq, exception breakpoint |
+| F8 | Step Over |
+| F7 | Step Into |
+| ⇧F8 | Step Out |
+| ⌥⌘R | Resume |
+| ⌥F8 | Evaluate Expression |
+| F2 | Set Value (Variables panelində) |
+| ⌘F2 | Stop |
+| ⌘W | tab-ı bağlayır |
+| ⌘⇧F | bütün layihədə axtarış |
+
+F düymələri işləməsə, Fn ilə birlikdə bas.
+
+### Addımlar xülasəsi: nə öyrəndik + niyə
+
+🔴 işdə hər gün · 🟡 arabir · ⚪ nadir, bilmək kifayətdir
+
+| # | Nə etdik | Nə öyrəndik | Niyə lazımdır | |
+|---|---|---|---|---|
+| D0 | `debug-practice` branch | təcrübəni ayrı branch-də edirik, sonra silirik | bug-ları `main`-ə düşmədən rahat qoymaq | 🔴 |
+| D1 | `setName` sətrinə breakpoint; Run ilə Debug-ı müqayisə | breakpoint yalnız **Debug** (⌃D) rejimində işləyir | "dayanmır" problemi çox vaxt bundandır | 🔴 |
+| D2 | Controller:33-dən Into → Over → Out → Resume | kodda addım-addım hərəkət etmək | bug-un hansı sətirdə olduğunu tapmaq | 🔴 |
+| D3 | Watch: `product.getName()` null → "Test" | dəyişənin dəyərini addım-addım izləmək | "dəyər nə vaxt dəyişdi?" sualının cavabı | 🔴 |
+| D4 | Frames: Controller frame-inə klik | kim kimi çağırıb (call stack) | "bu metodu kim çağırdı?" | 🟡 |
+| D5 | **null id bug-ı**: xətanı təkrarladıq, stack trace-i oxuduq | trace-də kök səbəb və bizim sətrimiz | 500 → səbəbini tapmaq | 🔴 |
+| D6 | **itən price bug-ı**: 52 / 55 / 112-yə breakpoint → 10 / 10 / null | breakpoint-i mərhələ keçidlərinə qoymaq | 200 gəlir, amma nəticə səhvdir | 🔴 |
+| D7 | şərti breakpoint `id == 152L` (getById-də və loop-da) | yalnız lazım olan halda dayanmaq | 1000 elementli loop-da hər dəfə dayanmamaq | 🟡 |
+| D8 | `productRepository.count()` save-dən əvvəl və sonra | işləyən proqramda ifadə hesablamaq | save DB-yə həqiqətən yazdımı? | 🟡 ⚠️ |
+| D9 | exception breakpoint (yalnız nəzəriyyə) | exception atılan anda dayanmaq | throw-un harada olduğu bilinmirsə | ⚪ |
+| D10 | test debugging | **edilmədi** | testin niyə uğursuz olduğunu görmək | 🟡 |
+| D11 | — | **edilmədi** | | |
+| D12 | təmizlik: Stop, breakpoint-ləri sil, `main`, branch sil | | təcrübənin izi qalmasın | 🔴 |
+
+### Resume / Over / Into / Out
+
+🧸 Breakpoint videonu pauzaya qoymaq kimidir.
+
+| Düymə | Qısayol | Nə edir | 🧸 Video | Nə vaxt |
+|---|---|---|---|---|
+| Step Over | F8 | sətri icra edir, metodun içinə girmir | növbəti kadr | metodun içi maraqlı deyil |
+| Step Into | F7 | çağırılan metodun içinə girir | səhnəni yaxından izləmək | bug o metodun içində ola bilər |
+| Step Out | ⇧F8 | metodun qalanını icra edir, çağırana qayıdır | səhnədən çıxmaq | səhv metoda girmisən |
+| Resume | ⌥⌘R | növbəti breakpoint-ə qədər davam edir, yoxdursa sona qədər | play | burada iş bitdi |
+
+- Metodun **son sətrində** F8 bassan, IntelliJ Spring-in faylına (çağırana) keçir. Bu normaldır, ⌥⌘R bas.
+- Spring və JDK class-larında F7 yox, F8 işlət.
+
+### Breakpoint haraya qoyulur?
+
+Nümunə: `POST /products` sorğusunu izləmək.
+① ⌘⇧F ilə `createProduct` axtar → ProductController-də `return productService.createProduct(request);`
+② Niyə məhz bu sətir:
+- giriş nöqtəsidir;
+- metodda yeganə sətirdir;
+- bu anda request artıq DTO-ya çevrilib və `@Valid` yoxlamasını keçib;
+- F7 ilə Service-ə buradan keçilir.
+
+③ Metodun **imza** sətrinə (`public ... create(...)`) qoyma: o, method breakpoint olur və proqramı yavaşladır.
+
+| Vəziyyət | Breakpoint haraya |
+|---|---|
+| problemin harada olduğunu bilmirəm | controller-in giriş sətri, sonra F7 |
+| konkret metoddan şübhələnirəm | həmin metodun ilk sətri |
+| stack trace var | trace-dəki ilk `com.movlud` sətri |
+| exception-un haradan atıldığı bilinmir | exception breakpoint (⇧⌘F8) ⚪ |
+| dəyər yolda itir | mərhələ keçidləri (request → saved → dto) |
+
+Sətrin nömrəsini yox, **məzmununu** yadda saxla: kod dəyişəndə nömrə sürüşür.
+
+### Debugger məni başqa fayla atdı
+
+Narahat olma: debugger yalnız göstərir, heç nəyi dəyişmir.
+
+| İstəyirəm | Et |
+|---|---|
+| proqram davam etsin | ⌥⌘R |
+| tab bağlansın | ⌘W |
+| hər şey sıfırdan başlasın | ⌘F2 → ⌘W → ⌃D |
+
+### Bug-lar (adları məzmununa görə)
+
+| Bug | Necə qoyduq | Simptom | Necə tapdıq | |
+|---|---|---|---|---|
+| **null id bug-ı** (köhnə "Bug 2") | `setCategoryFromRequest`-dən `if (categoryId != null)` silindi | categoryId olmadan POST → **500** | stack trace (D5) | 🔴 |
+| **itən price bug-ı** (köhnə "Bug 1") | `convertToDTO`-da `dto.setPrice(...)` şərhə alındı | **200**, amma `price: null` | mərhələ breakpoint-ləri (D6) | 🔴 |
+| **`.get()` bug-ı** (köhnə "Bug 3") | `findProductOrThrow`-da `.orElseThrow(...)` → `.get()` | olmayan id → 404 əvəzinə **500** (`NoSuchElementException`) | edilmədi | 🟡 |
+
+Qayda: 500 gəlirsə, stack trace-i oxu. 200 gəlir, amma data səhvdirsə, breakpoint qoy.
+
+### Stack trace oxumaq (müsahibə sualı)
+
+null id bug-ında baş verən zəncir:
+```
+findById(null)
+ → Spring Data: Assert.notNull → IllegalArgumentException
+ → Spring onu InvalidDataAccessApiUsageException-a çevirir (exception translation)
+ → GlobalExceptionHandler catch-all → 500 + ERROR log (stack trace ilə)
+```
+
+| Trace-də | Mənası |
+|---|---|
+| ən üst sətir | exception-un tipi və mesajı |
+| `Caused by:` | **kök səbəb** |
+| ilk `com.movlud...` sətri | bizim kod: ProductService:89 |
+| sonra 96 → 53 → Controller:33 | çağıranlar zənciri (Frames ilə eynidir; icra aşağıdan yuxarı gedir) |
+| `... N common frames omitted` | yuxarıdakı sətirlərin təkrarıdır, yenidən yazılmayıb |
+| sonda `WARN ... Resolved [...]` | Spring-in öz log-udur, bizimki deyil |
+
+Əsl səhv **:96**-dadır (null yoxlanmadan ötürülür), :89-da yox. **Exception-un atıldığı yer ≠ səhvin olduğu yer.**
+
+### Müsahibə qeydləri
+
+| Sual | Qısa cavab |
+|---|---|
+| Run ilə Debug-ın fərqi? | Debug-da debugger JVM-ə qoşulur, breakpoint-lər işləyir |
+| Step Over vs Step Into? | Over metodu bütöv icra edir, Into onun içinə girir |
+| Niyə id-lər 52, 102, 152... kimi 50-50 artır? | `@GeneratedValue`-da strategiya yoxdur → Hibernate sequence-dan **50-lik blok** götürür (`allocationSize = 50`). Restart olanda blokun istifadə olunmayan hissəsi itir. Bu bug deyil. Ardıcıl id lazımdırsa `IDENTITY` (bax [9](#9-açıq-bug-lar-və-todo), #2) |
+| Exception translation nədir? | Spring DB/JPA exception-larını öz `DataAccessException` ailəsinə çevirir. Belə olanda kod konkret DB-dən asılı qalmır |
+| Log, yoxsa debugger? | prod → log; local-da təkrarlana bilən bug → debugger |
+| Exception-un atıldığı sətir həmişə səhvin yeridirmi? | Yox. null id bug-ında exception :89-da atılır, səhv isə :96-dadır |
+
+### Yenidən baxılacaq
+
+| Nə | Niyə |
+|---|---|
+| D8: `count()` | save-in DB-yə yazdığını sübut etməyin mənası hələ tam aydın deyil |
+| D10: test debugging | edilmədi. Ssenari: `dto.setPrice`-ı şərhə al → `updateProduct` testi `expected 150.0 but was null` verir → testdə assert sətrinə breakpoint qoy → testi Debug ilə işlət → F7 |
+| D11 | edilmədi |
+| Real bacarıq | senior role-play-də gizli bug tiketləri ilə möhkəmləndirəcəyik |
