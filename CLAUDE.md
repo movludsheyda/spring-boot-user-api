@@ -19,5 +19,5 @@
 
 ## Plan
 1. ✅ User və Category üçün RequestDTO və ResponseDTO + validation (feature/user-category-dto)
-2. Logging (feature/logging)
-3. Debugging (debug-practice, merge olunmur)
+2. ✅ Logging (feature/logging)
+3. ✅ Debugging (debug-practice, merge olunmur; D10–D11 edilmədi → NOTES.md 12)
